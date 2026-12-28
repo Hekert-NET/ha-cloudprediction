@@ -1,8 +1,1 @@
-"""Enable Home Assistant custom component fixtures."""
-
-import pytest
-
-
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Enable integrations from this checkout."""
+"""Home Assistant fixtures are provided by the official pytest-homeassistant plugin."""

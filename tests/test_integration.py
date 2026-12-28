@@ -8,7 +8,7 @@ import pytest
 from homeassistant import config_entries
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.cloudprediction.api import CloudPredictionError, Forecast, Location
 from custom_components.cloudprediction.const import (
