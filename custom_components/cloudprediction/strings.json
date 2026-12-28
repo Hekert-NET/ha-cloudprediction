@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Find your town",
+        "description": "Search for a town in the Netherlands. Only the name you enter is sent to CloudPrediction.",
+        "data": {
+          "query": "Town name"
+        }
+      },
+      "location": {
+        "title": "Select a town",
+        "description": "Choose the municipality and location you want to monitor.",
+        "data": {
+          "location_id": "Town"
+        }
+      }
+    },
+    "error": {
+      "invalid_query": "Enter at least two characters.",
+      "cannot_connect": "CloudPrediction is unavailable or returned invalid data.",
+      "no_locations": "No matching towns found. Try a more specific name.",
+      "invalid_location": "Choose a town from the results."
+    },
+    "abort": {
+      "already_configured": "This town is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "irradiance": {
+        "name": "Solar irradiance forecast"
+      }
+    }
+  }
+}

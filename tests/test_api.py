@@ -1,0 +1,99 @@
+"""Test payload integrity and mocked asynchronous HTTP responses."""
+
+from datetime import UTC, datetime, timedelta
+import json
+from unittest.mock import AsyncMock, MagicMock
+
+import aiohttp
+import pytest
+
+from custom_components.cloudprediction.api import CloudPredictionClient, CloudPredictionError, Forecast
+
+from .fixtures import LOCATION, payload
+
+NOW = datetime(2026, 1, 1, 12, 1, tzinfo=UTC)
+
+
+def response_session(body, status=200):
+    response = MagicMock()
+    response.status = status
+    response.content.read = AsyncMock(return_value=json.dumps(body).encode())
+    response.content.at_eof.return_value = True
+    context = MagicMock()
+    context.__aenter__ = AsyncMock(return_value=response)
+    context.__aexit__ = AsyncMock(return_value=False)
+    session = MagicMock()
+    session.get.return_value = context
+    return session
+
+
+async def test_valid_forecast_and_location_id():
+    session = response_session(payload(NOW))
+    result = await CloudPredictionClient(session).forecast(LOCATION["id"], now=NOW)
+    assert len(result.forecast) == 16
+    assert result.current(NOW).irradiance_w_m2 == 10.1
+    assert session.get.call_args.kwargs["params"] == {"location_id": LOCATION["id"]}
+    assert session.get.call_args.kwargs["allow_redirects"] is False
+    assert result.forecast[0].as_dict()["start"].endswith("+00:00")
+
+
+@pytest.mark.parametrize("status", [400, 404, 409, 429, 503])
+async def test_bad_status_does_not_generate_zero(status):
+    with pytest.raises(CloudPredictionError):
+        await CloudPredictionClient(response_session({}, status)).forecast(
+            LOCATION["id"], now=NOW
+        )
+
+
+async def test_network_failure():
+    session = MagicMock()
+    session.get.side_effect = aiohttp.ClientConnectionError("offline")
+    with pytest.raises(CloudPredictionError):
+        await CloudPredictionClient(session).forecast(LOCATION["id"], now=NOW)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda data: data.update(issued_at="2025-01-01T10:00:00+00:00"),
+        lambda data: data.update(available_at="2030-01-01T10:00:00+00:00"),
+        lambda data: data.update(available_at="2025-01-01T10:00:00+00:00"),
+        lambda data: data["location"].update(id="wrong-town"),
+        lambda data: data["forecast"].pop(),
+        lambda data: data["forecast"][2].update(irradiance_w_m2=-1),
+        lambda data: data["forecast"][2].update(irradiance_w_m2=float("nan")),
+        lambda data: data["forecast"][2].update(irradiance_w_m2=True),
+        lambda data: data["forecast"][2].update(irradiance_w_m2=None),
+        lambda data: data["forecast"][2].update(start=data["forecast"][1]["start"]),
+        lambda data: data["forecast"][2].update(end=data["forecast"][1]["end"]),
+        lambda data: data.update(source_url="http://example.test"),
+    ],
+)
+async def test_bad_payload_fails_closed(change):
+    data = payload(NOW)
+    change(data)
+    with pytest.raises(CloudPredictionError):
+        await CloudPredictionClient(response_session(data)).forecast(LOCATION["id"], now=NOW)
+
+
+def test_age_and_legitimate_zero():
+    data = payload(NOW)
+    data["forecast"][1]["irradiance_w_m2"] = 0
+    run = Forecast.parse(data, LOCATION["id"], NOW)
+    assert run.current(NOW).irradiance_w_m2 == 0
+    assert not run.is_fresh(run.issued_at + timedelta(minutes=60))
+
+
+async def test_duplicate_town_names_are_disambiguated():
+    other = {**LOCATION, "id": "test-002", "municipality": "Other Municipality"}
+    session = response_session({"locations": [LOCATION, other]})
+    choices = await CloudPredictionClient(session).locations("Example Town")
+    assert len(choices) == 2
+    assert choices[0].label != choices[1].label
+    assert choices[0].id != choices[1].id
+    assert session.get.call_args.kwargs["params"] == {"q": "Example Town"}
+
+
+async def test_bad_location_response():
+    with pytest.raises(CloudPredictionError):
+        await CloudPredictionClient(response_session({"locations": [LOCATION, LOCATION]})).locations("Example Town")

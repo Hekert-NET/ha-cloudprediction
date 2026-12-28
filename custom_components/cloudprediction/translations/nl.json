@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Zoek je woonplaats",
+        "description": "Zoek een woonplaats in Nederland. Alleen de door jou ingevoerde naam wordt naar CloudPrediction verstuurd.",
+        "data": {
+          "query": "Woonplaats"
+        }
+      },
+      "location": {
+        "title": "Kies een woonplaats",
+        "description": "Selecteer de juiste gemeente en woonplaats.",
+        "data": {
+          "location_id": "Woonplaats"
+        }
+      }
+    },
+    "error": {
+      "invalid_query": "Voer minstens twee tekens in.",
+      "cannot_connect": "CloudPrediction is niet bereikbaar of gaf ongeldige gegevens terug.",
+      "no_locations": "Geen overeenkomende woonplaatsen. Probeer een specifiekere naam.",
+      "invalid_location": "Kies een woonplaats uit de resultaten."
+    },
+    "abort": {
+      "already_configured": "Deze woonplaats is al ingesteld."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "irradiance": {
+        "name": "Zonnestraling voorspelling"
+      }
+    }
+  }
+}
