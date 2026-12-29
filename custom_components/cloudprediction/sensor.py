@@ -9,22 +9,28 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import ATTR_ATTRIBUTION, UnitOfIrradiance
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_utc_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .const import BASE_URL, CONF_LOCATION_ID, CONF_LOCATION_NAME, CONF_MUNICIPALITY, DOMAIN
 from .roof_beta import CONF_ROOF_ID, RoofSensor
+from .roof_site import CONF_ROOF_SITE, RoofSiteSensor, SUBENTRY_ROOF
 from .coordinator import CloudPredictionConfigEntry, CloudPredictionCoordinator
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: CloudPredictionConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Add one forecast sensor per configured town."""
+    if entry.data.get(CONF_ROOF_SITE):
+        async_add_entities([RoofSiteSensor(entry.runtime_data, entry, k) for k in ('status', 'power', 'energy')])
+        for roof in entry.get_subentries_of_type(SUBENTRY_ROOF):
+            async_add_entities([RoofSiteSensor(entry.runtime_data, entry, k, roof) for k in ('status','power','energy')], config_subentry_id=roof.subentry_id)
+        return
     if CONF_ROOF_ID in entry.data:
         async_add_entities([RoofSensor(entry.runtime_data,entry,k) for k in ("status","power","energy")])
         return

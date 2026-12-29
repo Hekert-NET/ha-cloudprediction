@@ -16,15 +16,23 @@
         }
       },
       "roof_beta": {
-        "title": "Dakb\u00e8ta",
-        "description": "Open de [kaarteditor]({roof_editor}), teken \u00e9\u00e9n dakvlak, vul de paneelgegevens in en keer terug. Klik daarna op Volgende. De eerste verwerking kan langer duren."
+        "title": "Dakbèta",
+        "description": "Open de [kaarteditor]({roof_editor}), teken één dakvlak, vul de paneelgegevens in en keer terug. Klik daarna op Volgende. De eerste verwerking kan langer duren."
       },
       "search": {
         "title": "Kies een voorspelling",
         "description": "Zoek een plaats of, indien beschikbaar, teken een eigen dakvlak.",
         "data": {
           "query": "Plaatsnaam",
-          "roof_beta": "Dakb\u00e8ta (individueel dak)"
+          "roof_beta": "Dakbèta (woning met dakvlakken)"
+        }
+      },
+      "roof_site": {
+        "title": "Woning of locatie",
+        "description": "Geef de woning een lokale naam. Selecteer bestaande bèta-daken om ze zonder opnieuw tekenen te groeperen, of laat de selectie leeg om een nieuw dak in te tekenen. De bestaande losse registraties blijven behouden.",
+        "data": {
+          "site_name": "Naam van woning of locatie",
+          "existing_roofs": "Bestaande dakregistraties"
         }
       }
     },
@@ -33,18 +41,61 @@
       "cannot_connect": "CloudPrediction is niet bereikbaar of gaf ongeldige gegevens terug.",
       "no_locations": "Geen overeenkomende woonplaatsen. Probeer een specifiekere naam.",
       "invalid_location": "Kies een woonplaats uit de resultaten.",
-      "roof_pending": "Teken het dak eerst in de kaarteditor."
+      "roof_pending": "Teken het dak eerst in de kaarteditor.",
+      "invalid_site_name": "Vul een naam in.",
+      "invalid_roof_selection": "Selecteer maximaal tien verschillende bestaande daken."
     },
     "abort": {
       "already_configured": "Deze woonplaats is al ingesteld.",
-      "roof_beta_unavailable": "De dakb\u00e8ta is tijdelijk niet beschikbaar."
+      "roof_beta_unavailable": "De dakbèta is tijdelijk niet beschikbaar."
     }
   },
   "entity": {
     "sensor": {
       "irradiance": {
         "name": "Zonnestraling voorspelling"
+      },
+      "roof_status": {
+        "name": "Dakstatus"
+      },
+      "roof_power": {
+        "name": "Voorspeld vermogen"
+      },
+      "roof_energy": {
+        "name": "Voorspelde energie 24 uur"
+      },
+      "site_status": {
+        "name": "Totale status"
+      },
+      "site_power": {
+        "name": "Totaal voorspeld vermogen"
+      },
+      "site_energy": {
+        "name": "Totaal voorspelde energie 24 uur"
       }
+    }
+  },
+  "config_subentries": {
+    "roof": {
+      "initiate_flow": {
+        "user": "Dakvlak toevoegen"
+      },
+      "step": {
+        "user": {
+          "title": "Dakvlak toevoegen",
+          "description": "Open de [kaarteditor]({roof_editor}), teken één dakvlak, vul de paneelgegevens in en keer terug. Klik daarna op Volgende. De eerste verwerking kan langer duren."
+        }
+      },
+      "error": {
+        "roof_pending": "Teken het dak eerst in de kaarteditor.",
+        "cannot_connect": "CloudPrediction is niet bereikbaar of gaf ongeldige gegevens terug."
+      },
+      "abort": {
+        "already_configured": "Dit dak is al aan deze woning gekoppeld.",
+        "roof_beta_unavailable": "De dakbèta is tijdelijk niet beschikbaar.",
+        "too_many_roofs": "Maximaal tien dakvlakken per woning."
+      },
+      "entry_type": "Dakvlak"
     }
   }
 }

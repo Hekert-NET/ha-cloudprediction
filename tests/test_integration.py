@@ -185,20 +185,25 @@ async def test_nl_roof_automatic_pairing_and_pending_sensors(hass):
         patch("custom_components.cloudprediction.config_flow.pair_request",
               new=AsyncMock(side_effect=[{"pair_code": code}, {"status": "pending", "roof_id": None}, {"status": "registered", "roof_id": 20}])),
         patch("custom_components.cloudprediction.config_flow.fetch_roof", new=AsyncMock(return_value=pending)),
-        patch("custom_components.cloudprediction.roof_beta.fetch_roof", new=AsyncMock(return_value=pending)),
+        patch("custom_components.cloudprediction.roof_site.fetch_roof", new=AsyncMock(return_value=pending)),
     ):
         result=await hass.config_entries.flow.async_init(DOMAIN,context={"source":config_entries.SOURCE_USER})
         result=await hass.config_entries.flow.async_configure(result["flow_id"],{CONF_COUNTRY:"NL"})
         assert result["step_id"]=="search"
         result=await hass.config_entries.flow.async_configure(result["flow_id"],{"roof_beta":True})
+        assert result["step_id"]=="roof_site"
+        result=await hass.config_entries.flow.async_configure(result["flow_id"],{"site_name":"Home"})
         assert result["step_id"]=="roof_beta"
         assert result["description_placeholders"]["roof_editor"].endswith("#pair="+code)
         result=await hass.config_entries.flow.async_configure(result["flow_id"],{})
         assert result["errors"]=={"base":"roof_pending"}
         result=await hass.config_entries.flow.async_configure(result["flow_id"],{})
         assert result["type"] is FlowResultType.CREATE_ENTRY
-        assert result["data"]["roof_id"]==20
-        assert result["data"]["roof_beta_token"]==code
+        assert result["data"] == {"roof_site": True}
+        entry = result["result"]
+        roof = next(iter(entry.subentries.values()))
+        assert roof.data["roof_id"] == 20
+        assert roof.data["roof_beta_token"] == code
         await hass.async_block_till_done()
         sensors=hass.states.async_all("sensor")
         state=next(s for s in sensors if s.attributes.get("roof_id")==20)

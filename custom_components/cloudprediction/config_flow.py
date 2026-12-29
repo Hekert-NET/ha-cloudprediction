@@ -9,6 +9,9 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from .roof_beta import CONF_ROOF_ID, CONF_ROOF_TOKEN, CONF_ROOF_NAME, EDITOR_URL, fetch_roof, pair_request
 
 from homeassistant import config_entries
+from homeassistant.core import callback
+from uuid import uuid4
+from .roof_site import CONF_ROOF_SITE, SUBENTRY_ROOF, MAX_ROOFS
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectOptionDict,
@@ -31,6 +34,7 @@ class CloudPredictionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._countries: tuple[Country, ...] | None = None
         self._pair_code: str | None = None
         self._country: str | None = None
+        self._site_name: str | None = None
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
         """Select a country before showing its available forecast modes."""
@@ -60,7 +64,7 @@ class CloudPredictionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         errors = {}
         if user_input is not None:
             if self._country == "NL" and user_input.get("roof_beta"):
-                return await self.async_step_roof_beta()
+                return await self.async_step_roof_site()
             query = user_input.get(CONF_QUERY, "").strip()
             if len(query) < 2:
                 errors[CONF_QUERY] = "invalid_query"
@@ -125,6 +129,53 @@ class CloudPredictionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
+    @classmethod
+    @callback
+    def async_get_supported_subentry_types(cls, config_entry):
+        return {SUBENTRY_ROOF: RoofSubentryFlow} if config_entry.data.get(CONF_ROOF_SITE) else {}
+
+    def _existing_roofs(self):
+        return {entry.entry_id: entry for entry in self.hass.config_entries.async_entries(DOMAIN)
+                if CONF_ROOF_ID in entry.data and CONF_ROOF_TOKEN in entry.data}
+
+    async def async_step_roof_site(self, user_input: dict[str, Any] | None = None):
+        """One named site, optionally reuse existing beta registrations without deleting them."""
+        existing = self._existing_roofs()
+        errors = {}
+        if user_input is not None:
+            self._site_name = user_input["site_name"].strip()
+            selected = user_input.get("existing_roofs", [])
+            if not self._site_name:
+                errors["site_name"] = "invalid_site_name"
+            elif len(selected) != len(set(selected)) or len(selected) > MAX_ROOFS or any(key not in existing for key in selected):
+                errors["base"] = "invalid_roof_selection"
+            elif selected:
+                roofs = [dict(existing[key].data) for key in selected]
+                if len({r[CONF_ROOF_ID] for r in roofs}) != len(roofs):
+                    errors["base"] = "invalid_roof_selection"
+                else:
+                    try:
+                        for roof in roofs:
+                            await fetch_roof(async_get_clientsession(self.hass), roof[CONF_ROOF_ID], roof[CONF_ROOF_TOKEN])
+                    except UpdateFailed:
+                        errors["base"] = "cannot_connect"
+                    else:
+                        return await self._create_site(roofs)
+            else:
+                return await self.async_step_roof_beta()
+        fields = {vol.Required("site_name"): vol.All(str, vol.Length(min=1, max=80))}
+        if existing:
+            fields[vol.Optional("existing_roofs")] = SelectSelector(SelectSelectorConfig(
+                options=[SelectOptionDict(value=key, label=entry.title) for key, entry in existing.items()],
+                multiple=True, mode=SelectSelectorMode.LIST))
+        return self.async_show_form(step_id="roof_site", data_schema=vol.Schema(fields), errors=errors)
+
+    async def _create_site(self, roofs):
+        await self.async_set_unique_id(f"site_{uuid4()}")
+        return self.async_create_entry(title=self._site_name, data={CONF_ROOF_SITE: True},
+            subentries=[{"title": r[CONF_ROOF_NAME], "subentry_type": SUBENTRY_ROOF,
+                         "unique_id": str(r[CONF_ROOF_ID]), "data": r} for r in roofs])
+
     async def async_step_roof_beta(self, user_input: dict[str, Any] | None = None):
         """Create a private per-roof pairing; user draws a roof, no copied secret."""
         session = async_get_clientsession(self.hass)
@@ -142,10 +193,44 @@ class CloudPredictionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 else:
                     roof_id = pair["roof_id"]
                     data = await fetch_roof(session, roof_id, self._pair_code)
-                    await self.async_set_unique_id(f"roof_{roof_id}")
-                    self._abort_if_unique_id_configured()
-                    return self.async_create_entry(title=data["name"], data={CONF_ROOF_ID:roof_id,CONF_ROOF_TOKEN:self._pair_code,CONF_ROOF_NAME:data["name"]})
+                    return await self._create_site([{CONF_ROOF_ID: roof_id, CONF_ROOF_TOKEN: self._pair_code, CONF_ROOF_NAME: data["name"]}])
             except UpdateFailed:
                 errors["base"] = "cannot_connect"
         return self.async_show_form(step_id="roof_beta", data_schema=vol.Schema({}), errors=errors,
+            description_placeholders={"roof_editor":f"{EDITOR_URL}#pair={self._pair_code}"})
+
+
+class RoofSubentryFlow(config_entries.ConfigSubentryFlow):
+    """Add another independently paired roof to the same site."""
+
+    def __init__(self):
+        self._pair_code = None
+
+    async def async_step_user(self, user_input=None):
+        entry = self._get_entry()
+        if len(entry.get_subentries_of_type(SUBENTRY_ROOF)) >= MAX_ROOFS:
+            return self.async_abort(reason="too_many_roofs")
+        session = async_get_clientsession(self.hass)
+        errors = {}
+        if self._pair_code is None:
+            try:
+                self._pair_code = (await pair_request(session))["pair_code"]
+            except UpdateFailed:
+                return self.async_abort(reason="roof_beta_unavailable")
+        elif user_input is not None:
+            try:
+                pair = await pair_request(session, self._pair_code)
+                if pair["status"] == "pending":
+                    errors["base"] = "roof_pending"
+                else:
+                    roof_id = pair["roof_id"]
+                    if any(s.data[CONF_ROOF_ID] == roof_id for s in entry.get_subentries_of_type(SUBENTRY_ROOF)):
+                        return self.async_abort(reason="already_configured")
+                    roof = await fetch_roof(session, roof_id, self._pair_code)
+                    return self.async_create_entry(title=roof["name"], data={
+                        CONF_ROOF_ID:roof_id, CONF_ROOF_TOKEN:self._pair_code, CONF_ROOF_NAME:roof["name"]},
+                        unique_id=str(roof_id))
+            except UpdateFailed:
+                errors["base"] = "cannot_connect"
+        return self.async_show_form(step_id="user", data_schema=vol.Schema({}), errors=errors,
             description_placeholders={"roof_editor":f"{EDITOR_URL}#pair={self._pair_code}"})
