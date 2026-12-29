@@ -1,0 +1,19 @@
+# Elke maandag één gebundeld voorstel per soort; nieuwe versies wachten eerst een week, want een besmet pakket wordt meestal
+# binnen dagen ontdekt. Bij een lek komt er meteen een voorstel.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /
+    schedule: {interval: weekly, day: monday, time: "06:00", timezone: Europe/Amsterdam}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups:
+      pip-klein: {update-types: [minor, patch]}
+      pip-lekken: {applies-to: security-updates, patterns: ["*"]}
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly, day: monday, time: "06:00", timezone: Europe/Amsterdam}
+    cooldown: {default-days: 7}
+    open-pull-requests-limit: 3
+    groups:
+      actions: {patterns: ["*"]}
