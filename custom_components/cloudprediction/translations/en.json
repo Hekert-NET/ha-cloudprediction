@@ -24,7 +24,15 @@
         "description": "Search for a town or, when available, draw an individual roof.",
         "data": {
           "query": "Town name",
-          "roof_beta": "Roof beta (individual roof)"
+          "roof_beta": "Roof beta (site with roof planes)"
+        }
+      },
+      "roof_site": {
+        "title": "Home or site",
+        "description": "Give the site a local name. Select existing beta roofs to group them without drawing them again, or leave empty to draw a new roof. Existing standalone registrations are retained.",
+        "data": {
+          "site_name": "Site name",
+          "existing_roofs": "Existing roof registrations"
         }
       }
     },
@@ -33,7 +41,9 @@
       "cannot_connect": "CloudPrediction is unavailable or returned invalid data.",
       "no_locations": "No matching towns found. Try a more specific name.",
       "invalid_location": "Choose a town from the results.",
-      "roof_pending": "Draw and register the roof in the map editor first."
+      "roof_pending": "Draw and register the roof in the map editor first.",
+      "invalid_site_name": "Enter a name.",
+      "invalid_roof_selection": "Select no more than ten distinct existing roofs."
     },
     "abort": {
       "already_configured": "This town is already configured.",
@@ -44,6 +54,46 @@
     "sensor": {
       "irradiance": {
         "name": "Solar irradiance forecast"
+      },
+      "roof_status": {
+        "name": "Roof status"
+      },
+      "roof_power": {
+        "name": "Predicted power"
+      },
+      "roof_energy": {
+        "name": "Predicted energy 24 hours"
+      },
+      "site_status": {
+        "name": "Total status"
+      },
+      "site_power": {
+        "name": "Total predicted power"
+      },
+      "site_energy": {
+        "name": "Total predicted energy 24 hours"
+      }
+    }
+  },
+  "config_subentries": {
+    "roof": {
+      "initiate_flow": {
+        "user": "Add roof plane"
+      },
+      "step": {
+        "user": {
+          "title": "Add roof plane",
+          "description": "Open the [map editor]({roof_editor}), draw one roof and enter its panel configuration, then return and select Next. Initial processing may take longer."
+        }
+      },
+      "error": {
+        "roof_pending": "Draw and register the roof in the map editor first.",
+        "cannot_connect": "CloudPrediction is unavailable or returned invalid data."
+      },
+      "abort": {
+        "already_configured": "This roof is already linked to this site.",
+        "roof_beta_unavailable": "The roof beta is temporarily unavailable.",
+        "too_many_roofs": "At most ten roof planes per site."
       }
     }
   }
