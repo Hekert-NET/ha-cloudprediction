@@ -94,7 +94,8 @@
         "already_configured": "Dit dak is al aan deze woning gekoppeld.",
         "roof_beta_unavailable": "De dakbèta is tijdelijk niet beschikbaar.",
         "too_many_roofs": "Maximaal tien dakvlakken per woning."
-      }
+      },
+      "entry_type": "Dakvlak"
     }
   }
 }

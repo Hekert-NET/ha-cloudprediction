@@ -94,7 +94,8 @@
         "already_configured": "This roof is already linked to this site.",
         "roof_beta_unavailable": "The roof beta is temporarily unavailable.",
         "too_many_roofs": "At most ten roof planes per site."
-      }
+      },
+      "entry_type": "Roof plane"
     }
   }
 }
