@@ -5,6 +5,9 @@
     "@KevinHekert"
   ],
   "config_flow": true,
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/Hekert-NET/ha-cloudprediction",
   "integration_type": "service",
   "iot_class": "cloud_polling",
