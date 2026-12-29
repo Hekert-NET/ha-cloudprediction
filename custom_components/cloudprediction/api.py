@@ -7,6 +7,7 @@ import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import math
+import re
 from typing import Any
 from urllib.parse import urlparse
 
@@ -50,8 +51,25 @@ def _utc(data: Any) -> datetime:
 
 
 @dataclass(frozen=True)
+class Country:
+    """A country with locations actually available in the service catalogue."""
+
+    code: str
+    name: str
+    locations: int
+
+    @classmethod
+    def parse(cls, raw: Any) -> Country:
+        code = _text(raw["code"])
+        count = raw["locations"]
+        if not re.fullmatch(r"[A-Z]{2}", code) or type(count) is not int or count < 1:
+            raise ValueError("Invalid country")
+        return cls(code, _text(raw["name"]), count)
+
+
+@dataclass(frozen=True)
 class Location:
-    """A public municipality/woonplaats identifier, not a home address."""
+    """A public town identifier, not a home address."""
 
     id: str
     name: str
@@ -192,12 +210,31 @@ class CloudPredictionClient:
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
             raise CloudPredictionError("CloudPrediction request failed") from err
 
-    async def locations(self, query: str) -> tuple[Location, ...]:
-        """Find matching Dutch woonplaatsen, using only entered town name."""
+    async def countries(self) -> tuple[Country, ...]:
+        """Fetch current coverage without sending installation coordinates."""
+        raw = await self._get("/api/v1/countries", {})
+        try:
+            rows = raw["countries"]
+            if not isinstance(rows, list) or not 1 <= len(rows) <= 250:
+                raise ValueError("Invalid country catalogue")
+            countries = tuple(Country.parse(item) for item in rows)
+            if len({item.code for item in countries}) != len(countries):
+                raise ValueError("Duplicate country code")
+            return countries
+        except (KeyError, TypeError, ValueError) as err:
+            raise CloudPredictionError("Invalid country response") from err
+
+    async def locations(self, query: str, *, country: str | None = None) -> tuple[Location, ...]:
+        """Find matching towns, optionally within one ISO 3166-1 alpha-2 country."""
         query = query.strip()
         if not 2 <= len(query) <= 100:
             raise CloudPredictionError("Enter a town name (2–100 characters)")
-        raw = await self._get("/api/v1/locations", {"q": query})
+        params = {"q": query}
+        if country is not None:
+            if not re.fullmatch(r"[A-Z]{2}", country):
+                raise CloudPredictionError("Invalid country code")
+            params["country"] = country
+        raw = await self._get("/api/v1/locations", params)
         try:
             raw_locations = raw["locations"]
             if not isinstance(raw_locations, list) or len(raw_locations) > 250:

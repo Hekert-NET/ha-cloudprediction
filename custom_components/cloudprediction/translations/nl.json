@@ -3,14 +3,15 @@
     "step": {
       "user": {
         "title": "Zoek je woonplaats",
-        "description": "Zoek een woonplaats in Nederland. Alleen de door jou ingevoerde naam wordt naar CloudPrediction verstuurd.",
+        "description": "Zoek een plaats in een beschikbaar land. Alleen de gekozen landcode en de ingevoerde plaatsnaam worden naar de dienst verstuurd; niet je adres of thuiscoördinaten.",
         "data": {
-          "query": "Woonplaats"
+          "query": "Woonplaats",
+          "country": "Land"
         }
       },
       "location": {
         "title": "Kies een woonplaats",
-        "description": "Selecteer de juiste gemeente en woonplaats.",
+        "description": "Selecteer de juiste plaats, gemeente of regio.",
         "data": {
           "location_id": "Woonplaats"
         }

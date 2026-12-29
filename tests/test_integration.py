@@ -10,8 +10,9 @@ from homeassistant.const import ATTR_ATTRIBUTION, STATE_UNAVAILABLE
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.cloudprediction.api import CloudPredictionError, Forecast, Location
+from custom_components.cloudprediction.api import CloudPredictionError, Country, Forecast, Location
 from custom_components.cloudprediction.const import (
+    CONF_COUNTRY,
     CONF_LOCATION_ID,
     CONF_LOCATION_NAME,
     CONF_MUNICIPALITY,
@@ -20,6 +21,16 @@ from custom_components.cloudprediction.const import (
 )
 
 from .fixtures import LOCATION, payload
+
+
+@pytest.fixture(autouse=True)
+def mock_legacy_catalogue():
+    """No network calls from the config-flow tests."""
+    with patch(
+        "custom_components.cloudprediction.config_flow.CloudPredictionClient.countries",
+        new=AsyncMock(side_effect=CloudPredictionError("HTTP 404")),
+    ):
+        yield
 
 
 @pytest.fixture
@@ -119,3 +130,45 @@ async def test_sensor_setup_unavailability_recovery_unload(hass, forecast):
         assert len(hass.states.get(entity_id).attributes["forecast"]) == 16
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
+
+
+async def test_flow_country_catalogue_and_foreign_id(hass):
+    foreign = {
+        **LOCATION, "id": "geo-DE-2950159", "name": "Berlin",
+        "municipality": "Germany (DE) · Berlin", "latitude": 52.52, "longitude": 13.405,
+    }
+    now = datetime.now(UTC)
+    data = payload(now, quarters=96)
+    data.update(location=foreign, source="DWD ICON-D2-RUC",
+                source_url="https://opendata.dwd.de/weather/nwp/")
+    run = Forecast.parse(data, foreign["id"], now)
+    with (
+        patch("custom_components.cloudprediction.config_flow.CloudPredictionClient.countries",
+              new=AsyncMock(return_value=(Country("NL", "Netherlands", 2503),
+                                          Country("DE", "Germany", 12056)))),
+        patch("custom_components.cloudprediction.config_flow.CloudPredictionClient.locations",
+              new=AsyncMock(return_value=(Location.parse(foreign),))) as search,
+        patch("custom_components.cloudprediction.coordinator.CloudPredictionClient.forecast",
+              new=AsyncMock(return_value=run)),
+    ):
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+        assert result["step_id"] == "user"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_COUNTRY: "DE", CONF_QUERY: "Berlin"}
+        )
+        search.assert_awaited_once_with("Berlin", country="DE")
+        assert result["step_id"] == "location"
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_LOCATION_ID: foreign["id"]}
+        )
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        assert result["result"].unique_id == foreign["id"]
+        assert result["data"] == {
+            CONF_LOCATION_ID: foreign["id"],
+            CONF_LOCATION_NAME: foreign["name"],
+            CONF_MUNICIPALITY: foreign["municipality"],
+        }
+        await hass.async_block_till_done()
+        state = next(s for s in hass.states.async_all("sensor") if s.attributes.get("location_id") == foreign["id"])
+        assert len(state.attributes["forecast"]) == 96
+        assert state.attributes["source"] == "DWD ICON-D2-RUC"

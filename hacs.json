@@ -1,5 +1,28 @@
 {
   "name": "Solar Irradiance Forecast",
-  "country": "NL",
+  "country": [
+    "AT",
+    "BA",
+    "BE",
+    "CH",
+    "CZ",
+    "DE",
+    "DK",
+    "FR",
+    "GB",
+    "HR",
+    "HU",
+    "IT",
+    "LI",
+    "LU",
+    "MC",
+    "NL",
+    "NO",
+    "PL",
+    "SE",
+    "SI",
+    "SK",
+    "SM"
+  ],
   "homeassistant": "2026.1.0"
 }

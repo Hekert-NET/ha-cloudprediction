@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Select a country from the API’s current location catalogue before searching for a town, with query-only compatibility for older catalogues.
+- Support international place identifiers without changing existing Dutch location identifiers, config entries, entity IDs or the forecast format.
+
 ## 0.4.0
 
 - Optional native Lovelace card for the remaining 24-hour or legacy 4-hour forecast, with theme-compatible graph, current and peak irradiance, local time and interactive quarter selection.
