@@ -1,57 +1,309 @@
-# Solar Irradiance Forecast for Home Assistant
+# Solar Irradiance Forecast
 
-[![Open Solar Irradiance Forecast in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Hekert-NET&repository=ha-cloudprediction&category=integration)
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Hekert-NET&repository=ha-cloudprediction&category=integration)
+[![Latest release](https://img.shields.io/github/v/release/Hekert-NET/ha-cloudprediction)](https://github.com/Hekert-NET/ha-cloudprediction/releases)
+[![License: MIT](https://img.shields.io/github/license/Hekert-NET/ha-cloudprediction)](LICENSE)
 
-**Solar Irradiance Forecast** (formerly CloudPrediction) provides quarter-hour solar irradiance forecasts, supporting a 24-hour DWD window and the earlier four-hour KNMI window for Dutch BAG towns via the centrally operated, read-only [Solar Irradiance Forecast service](https://solar-irradiance.hekert.net). The new service uses [DWD ICON-D2-RUC](https://opendata.dwd.de/weather/nwp/v1/m/icon-d2-ruc/p/) as its primary forecast model. The former service uses the [KNMI satellite-based solar radiation nowcast](https://dataplatform.knmi.nl/dataset/surface-solar-irradiance-1-0). The integration displays the actual source returned by the service; the sensor IDs and forecast JSON schema remain compatible when switching providers. The old [CloudPrediction service](https://cloudprediction.hekert.net) remains available separately with its original four-hour KNMI response.
+**Know when sunlight is expected, before it reaches your solar panels.**
 
-Home Assistant requests a small JSON grid-point forecast. No local GRIB downloads, API keys, home address, precise home coordinates, or device data are required. The service receives the town search and selected public BAG ID, plus normal connection information such as IP address.
+Solar Irradiance Forecast is a custom Home Assistant integration that provides a location-specific forecast of incoming solar radiation. Use the forecast alongside your electricity meter, PV inverter, energy tariffs and home automations to decide when electricity-intensive activities are likely to be advantageous.
 
-## Installation from HACS
+It is a radiation forecast, not an estimate of your solar installation's production. The integration does not control any devices on its own.
 
-Requires Home Assistant 2026.1 or later and HACS. Solar Irradiance Forecast (formerly CloudPrediction) is listed in the [official HACS default catalog](https://github.com/hacs/default/pull/17430).
+| Feature | Details |
+| --- | --- |
+| Forecast | Global horizontal irradiance (GHI), in W/m² |
+| Resolution | 15-minute averages |
+| Forecast window | 24 hours (96 quarters per issue) |
+| Refresh | Every 15 minutes; the underlying DWD model typically runs hourly |
+| Weather model | Deutscher Wetterdienst (DWD), ICON-D2-RUC, approximately 2 km grid |
+| Coverage | Netherlands: 2,503 official BAG towns |
+| Installation | HACS / Marketplace, configuration through the UI |
+| Authentication | No user API key or account required |
 
-1. Open HACS and search for **Solar Irradiance Forecast**. If the catalog is still refreshing, search for **CloudPrediction** instead. Open the integration and download it.
-2. Restart Home Assistant, then open Settings → Devices & services → Add integration → Solar Irradiance Forecast.
-3. Enter a Dutch town name. Select the correct municipality from the dropdown; duplicate names are disambiguated by municipality and stable BAG ID.
-4. The integration retries setup when the upstream forecast is temporarily unavailable. Each town may be added once.
+## Contents
 
-If the catalog has not refreshed yet, refresh HACS or add `Hekert-NET/ha-cloudprediction` as a custom Integration repository.
+- [Installation](#installation)
+- [Configuration and coverage](#configuration-and-coverage)
+- [How the forecast is produced](#how-the-forecast-is-produced)
+- [Entities and attributes](#entities-and-attributes)
+- [Examples](#examples)
+- [Limitations and troubleshooting](#limitations-and-troubleshooting)
+- [Upgrading and removal](#upgrading-and-removal)
+- [Privacy, sources and license](#privacy-sources-and-license)
+- [Support and development](#support-and-development)
 
-### Upgrading
+## Installation
 
-Update the existing CloudPrediction / Solar Irradiance Forecast integration through HACS and restart Home Assistant. The displayed integration name changes to Solar Irradiance Forecast, but the technical domain (`cloudprediction`), repository name, device names, town selections, configuration entries, unique IDs, entity IDs and automations remain unchanged. No reconfiguration is required. Version 0.3.0 automatically uses the new service URL, `https://solar-irradiance.hekert.net`, and the extended 96-quarter DWD window while remaining compatible with the earlier 16-quarter response. The legacy `https://cloudprediction.hekert.net` API remains available for existing clients; no update to an existing external API client is required. Version 0.2.0 introduced dynamic provider attribution.
+**Requirements:** Home Assistant 2026.1.0 or later, an internet connection and [HACS](https://www.hacs.xyz/).
 
-The integration is read-only. It does not modify existing forecasts, energy dashboards, automation settings, devices, or schedules.
+### Recommended: HACS / Marketplace
 
-## Entity and data semantics
+1. Open HACS / Marketplace and search for **Solar Irradiance Forecast**.
+2. Select the integration, then download the latest release.
+3. Restart Home Assistant.
+4. Go to **Settings → Devices & services → Add integration**.
+5. Search for **Solar Irradiance Forecast** and configure your town.
 
-One irradiance sensor per selected town shows the predicted mean global horizontal solar irradiance (GHI) for the current UTC 15-minute interval, in W/m². **This is not PV power (W), energy (kWh), cloud percentage or a direct measurement.** GHI includes both the direct radiation reaching a horizontal surface and diffuse radiation from the sky, including scattered sunlight under cloud cover. The DWD weather model used by the server is a numerical weather forecast on a native grid of approximately 2 km, not a rooftop sensor. The backend combines the model's direct and diffuse radiation for the selected grid point. A zero may be physically valid at night; missing or invalid values must not be interpreted as zero.
+[![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=cloudprediction)
 
-Conversion to installation-specific output requires panel geometry, solar angle, temperature, inverter limits, calibration, shading and uncertainty. Use this forecast as an additional input in shadow mode and validate against local measured PV generation before controlling equipment.
+This integration is included in the [official HACS default catalog](https://github.com/hacs/default/pull/17430). If it is not shown yet, refresh the catalog or search for the previous name **CloudPrediction**. As a fallback, add the GitHub repository `Hekert-NET/ha-cloudprediction` as a custom repository, category **Integration**.
 
-The sensor's attributes are:
-- `location_id`, `location`, `municipality`
-- `source`, `source_url`, `attribution`: source identifier, information link and credit for the provider actually returned
-- `issued_at`: reference time of the CloudPrediction forecast window in UTC (not necessarily the upstream model's initialization time)
-- `available_at`: time this issue became available in the service, in UTC
-- `forecast`: exactly 96 consecutive rows (24-hour DWD window) or 16 consecutive rows (legacy 4-hour window), each with `start`, `end` (UTC ISO timestamps, end exclusive), and `irradiance_w_m2` (quarter-average W/m²)
+### Manual installation
 
-The integration uses the new DWD API and the full 96-quarter window by default; the legacy KNMI API returns 16 quarters. Both expose the same location and forecast fields. See the [new 24-hour response](https://solar-irradiance.hekert.net/api/v1/solar/forecast?location_id=1546) and [legacy four-hour response](https://cloudprediction.hekert.net/api/v1/solar/forecast?location_id=1546) for the public BAG town Dedemsvaart. The entire returned series is retained on the sensor, not truncated to four hours. Partial, missing, nonconsecutive or invalid quarters invalidate the whole response rather than silently filling gaps. Rows may include elapsed quarters from the issue's start; use only present/future rows. The integration requests new forecasts every 15 minutes, updates the current cached quarter on UTC quarter boundaries without additional network calls, and becomes unavailable on invalid responses, network failure or forecasts older than 60 minutes. The upstream DWD model run does not necessarily change every 15 minutes. Automation templates should always check availability and freshness. No long-term statistics state class is assigned, because this is a forecast, not an actual measurement. Forecast attributes contain only location-specific data, not continental files. Recorder storage includes the full forecast window (up to 96 rows) per new issue plus state changes; if you don't need historical forecasts, exclude the entity in Recorder.
+Download the desired [release](https://github.com/Hekert-NET/ha-cloudprediction/releases). Extract the folder `custom_components/cloudprediction` into your Home Assistant configuration directory so that `custom_components/cloudprediction/manifest.json` exists. Restart Home Assistant and add the integration as described above. HACS is recommended for updates.
 
-## Source and licenses
+## Configuration and coverage
 
-- Direct and diffuse solar radiation forecasts: [Deutscher Wetterdienst (DWD) ICON-D2-RUC Open Data](https://opendata.dwd.de/weather/nwp/v1/m/icon-d2-ruc/p/), [DWD terms and attribution](https://www.dwd.de/copyright). Model data are processed into the 15-minute global irradiance forecast by CloudPrediction.
-- Previous satellite-based model source: [KNMI surface_solar_irradiance v1.0](https://dataplatform.knmi.nl/dataset/surface-solar-irradiance-1-0), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The original accumulated irradiance is converted to quarter mean irradiance by the CloudPrediction server.
-- Location selection uses public town identifiers from the Dutch BAG/PDOK catalog; no home addresses are sent.
+When adding the integration:
 
-The Solar Irradiance Forecast integration code and original brand icon are MIT licensed.
+1. Enter at least two characters of the town name.
+2. Select the correct result. Towns with identical names are distinguished by municipality and stable location ID.
+3. Repeat **Add integration** to monitor another town. Each location has its own sensor and can be added once.
 
-## Removal
+No YAML, GPS coordinates, street address or API key is needed.
 
-Delete the integration instance via Settings → Devices & services. Then uninstall it in HACS and restart Home Assistant. The integration does not create helpers, services or automation changes.
+### Supported countries and places
 
-## Development
+| Country | Availability | Location catalogue |
+| --- | --- | --- |
+| 🇳🇱 Netherlands | Supported | 2,503 official BAG woonplaatsen |
+| Other countries | Not yet supported | Only locations in the service's validated catalogue can be selected |
 
-The single CI workflow runs unit/API tests, Hassfest and HACS repository validation. The tests use synthetic fixtures only and do not call production. A live test is separate from tests with mocked data.
+The Dutch catalogue contains both cities and smaller towns and villages, for example Amsterdam, Rotterdam, Utrecht, Groningen, Zwolle, Hardenberg and Dedemsvaart. It uses public BAG/PDOK town identifiers and centroids, not postal codes or individual properties. [Search the live location catalogue](https://solar-irradiance.hekert.net/api/v1/locations?q=Amsterdam) to check a place. Replace the search term in the URL or use the integration's search form.
 
-Report reproducible issues [here](https://github.com/Hekert-NET/ha-cloudprediction/issues). This independent community integration is not affiliated with DWD, KNMI or Home Assistant.
+The DWD weather model covers a wider part of Europe than the current location catalogue. Model coverage alone does not mean a country or town is available through this integration. International availability requires validated location mapping as well as an available forecast.
+
+## How the forecast is produced
+
+Home Assistant does not download the weather-model files or run a weather model. It contacts the centrally operated, read-only [Solar Irradiance Forecast service](https://solar-irradiance.hekert.net) over HTTPS.
+
+1. The backend obtains native ICON-D2-RUC weather-model fields for **direct solar radiation on a horizontal surface** and **diffuse solar radiation**.
+2. The model's accumulated time averages are converted to true averages for each 15-minute interval.
+3. Direct and diffuse components are added to produce global horizontal irradiance (GHI). Even on an overcast day, diffuse radiation may be significant.
+4. Each supported town is mapped to the nearest validated native model-grid point. The backend stores the processed numerical forecast in a central database and discards the raw weather files after processing.
+5. Home Assistant retrieves a compact JSON forecast for the selected public town ID. It validates the location, timestamps, completeness and values, then exposes the current predicted quarter and the full forecast window.
+
+A new service forecast can be issued every 15 minutes using the most recent complete model run. This does **not** mean DWD runs its model every quarter. The original model-run time is included in the source identifier.
+
+### Irradiance vs. solar production
+
+| Quantity | Unit | Meaning |
+| --- | --- | --- |
+| Irradiance (GHI) | W/m² | Mean incoming solar radiation on a horizontal surface |
+| Irradiation | Wh/m² or kWh/m² | Radiation integrated over time |
+| PV power | W or kW | Electrical power produced by your panels/inverter |
+| PV energy | Wh or kWh | Electrical energy generated over time |
+
+For example, a forecast of 400 W/m² for a full 15-minute interval corresponds to 100 Wh/m² of irradiation on a horizontal surface. It does **not** mean a 400 W solar panel produces 100 Wh.
+
+To estimate installation-specific PV output, account for panel orientation, tilt, solar elevation and azimuth, shading, panel temperature, inverter limits, efficiency and local calibration. GHI is useful as an input to that model, or simply to rank expected sunny periods. It is not a substitute for measured PV generation.
+
+## Entities and attributes
+
+One sensor is created for each configured location, with the Home Assistant irradiance device class and unit `W/m²`.
+
+The sensor's state is the predicted **mean irradiance for the current 15-minute interval**, not a live meter reading. The full forecast is available as an attribute.
+
+| Attribute | Meaning |
+| --- | --- |
+| `location_id` | Stable public location identifier |
+| `location` | Town name |
+| `municipality` | Municipality of the selected town |
+| `source` | Actual forecast provider and, for DWD, upstream model-run time |
+| `source_url` | Link to the actual data source |
+| `attribution` | Credit to the data provider and processing service |
+| `issued_at` | Beginning of the service's forecast window (UTC) |
+| `available_at` | When that forecast became available from the service (UTC) |
+| `forecast` | List of 96 consecutive 15-minute forecast intervals (16 in the legacy format) |
+
+Each `forecast` entry contains three fields:
+
+```json
+{
+  "start": "2026-06-15T10:00:00+00:00",
+  "end": "2026-06-15T10:15:00+00:00",
+  "irradiance_w_m2": 425.5
+}
+```
+
+This is an illustrative row, not a live prediction. Times are UTC; the start is inclusive and the end exclusive. The full window begins at `issued_at`, so some earliest rows may already have elapsed when Home Assistant receives it. Only use intervals overlapping the current time or the intended future period. Convert to local time when displaying or scheduling.
+
+Explore the [live 24-hour API response](https://solar-irradiance.hekert.net/api/v1/solar/forecast?location_id=1546) (Dedemsvaart, public BAG location ID 1546). The legacy [four-hour KNMI response](https://cloudprediction.hekert.net/api/v1/solar/forecast?location_id=1546) remains available separately with the same JSON structure.
+
+## Examples
+
+The integration is intentionally read-only. You decide how it is used. Useful applications include:
+
+- **Solar-aware energy planning:** identify favourable periods to charge an EV, heat water or run a dishwasher, and combine them with energy prices and deadlines.
+- **Heat-pump planning:** use predicted solar radiation together with indoor temperature, heat demand, outdoor conditions and measured PV surplus.
+- **Battery charging:** compare the forecast with expected household load and state of charge to decide whether to reserve storage capacity.
+- **Shading and comfort:** anticipate brighter periods, while also checking the sun's position, indoor temperature and safety constraints.
+- **Monitoring:** graph forecast irradiance alongside measured solar production, or compare successive forecasts against actual measurements.
+
+All snippets below use the example entity ID `sensor.my_solar_irradiance_forecast`. Replace it with your own sensor's actual entity ID (find this under Settings → Devices & services → your configured location → Entities). Examples do not create or start any appliances.
+
+### 1. Show the next quarters on a dashboard
+
+Add a **[Markdown card](https://www.home-assistant.io/dashboards/markdown/)**, open its code editor and paste:
+
+```yaml
+type: markdown
+title: Solar irradiance forecast
+content: |
+  {%- set entity = 'sensor.my_solar_irradiance_forecast' -%}
+  {%- if has_value(entity) -%}
+    {%- set ns = namespace(lines=[
+      '**Current quarter:** ' ~ states(entity) ~ ' W/m²',
+      '',
+      '| Starts (local) | Forecast |',
+      '| :--- | ---: |'
+    ]) -%}
+    {%- for row in state_attr(entity, 'forecast') or [] if as_timestamp(row.end) > as_timestamp(now()) -%}
+      {%- if loop.index <= 12 -%}
+        {%- set ns.lines = ns.lines + [
+          '| ' ~ as_local(as_datetime(row.start)).strftime('%d %b %H:%M')
+          ~ ' | ' ~ (row.irradiance_w_m2 | round(0)) ~ ' W/m² |'
+        ] -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {{ ns.lines | join('\n') }}
+  {%- else -%}
+    Forecast temporarily unavailable.
+  {%- endif -%}
+```
+
+The card shows the current forecast and up to 12 upcoming quarters (including the current one), in your configured local time zone. Unavailable data is displayed explicitly.
+
+### 2. Calculate irradiation over the next two hours
+
+Paste the following template into **Developer Tools / Tools → Template**. It integrates forecast radiation over the next two hours, including only the time remaining in the current quarter. The result is in Wh/m² and is `unknown` if any part of the window is missing or the entity is unavailable.
+
+```jinja
+{% set entity = 'sensor.my_solar_irradiance_forecast' %}
+{% set t = as_timestamp(now()) %}
+{% set stop = t + 7200 %}
+{% set rows = state_attr(entity, 'forecast') or [] %}
+{% set ns = namespace(energy=0, seconds=0) %}
+{% if has_value(entity) %}
+  {% for row in rows %}
+    {% set lo = [as_timestamp(row.start), t] | max %}
+    {% set hi = [as_timestamp(row.end), stop] | min %}
+    {% if hi > lo %}
+      {% set ns.seconds = ns.seconds + hi - lo %}
+      {% set ns.energy = ns.energy + row.irradiance_w_m2 * (hi - lo) / 3600 %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{{ ns.energy | round(1) if ns.seconds >= 7199.999 else 'unknown' }}
+```
+
+For example, 100 W/m² sustained for two hours equals 200 Wh/m². You can use this as a [Template Helper](https://www.home-assistant.io/integrations/template/) with unit `Wh/m²` or as a variable in your energy planner. It is a forecast, not a cumulative energy meter; do not assign a total-increasing state class or count it as measured PV energy.
+
+### 3. Find the sunniest full hour within the next six hours
+
+Paste this into the template editor to find four consecutive future quarters with the highest mean GHI:
+
+```jinja
+{% set entity = 'sensor.my_solar_irradiance_forecast' %}
+{% set t = as_timestamp(now()) %}
+{% set rows = state_attr(entity, 'forecast') or [] %}
+{% set ns = namespace(start=none, mean=-1) %}
+{% if has_value(entity) %}
+  {% for i in range([0, (rows | length) - 3] | max) %}
+    {% set start = as_timestamp(rows[i].start) %}
+    {% set end = as_timestamp(rows[i+3].end) %}
+    {% if start >= t and end <= t + 21600 %}
+      {% set mean = (rows[i:i+4] | map(attribute='irradiance_w_m2') | sum) / 4 %}
+      {% if mean > ns.mean %}
+        {% set ns.start = start %}
+        {% set ns.mean = mean %}
+      {% endif %}
+    {% endif %}
+  {% endfor %}
+{% endif %}
+{% if ns.start is not none and ns.mean > 0 %}
+  {{ ns.start | timestamp_custom('%d %b %H:%M', true) }}
+  (mean {{ ns.mean | round(0) }} W/m²)
+{% else %}
+  No positive, complete forecast hour available in the next 6 hours.
+{% endif %}
+```
+
+This ranks candidate times, but it does not guarantee that the brightest hour is the cheapest. An energy planner should compare tariffs, forecast PV output, existing household load, the appliance's energy profile and its latest acceptable finish time. Recalculate before starting, and avoid moving an already-running cycle.
+
+### 4. Receive a solar advisory
+
+Create an automation and use **Edit in YAML**. This example sends a persistent Home Assistant notification when the current-quarter forecast crosses 300 W/m² and remains above that level for five minutes. It does not switch equipment on.
+
+```yaml
+alias: Solar opportunity advisory
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.my_solar_irradiance_forecast
+    above: 300
+    for: "00:05:00"
+conditions:
+  - condition: numeric_state
+    entity_id: sensor.my_solar_irradiance_forecast
+    above: 300
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Solar opportunity
+      message: >
+        The predicted irradiance is
+        {{ states('sensor.my_solar_irradiance_forecast') }} W/m².
+        Check measured PV surplus before starting an appliance.
+      notification_id: solar_opportunity
+mode: single
+```
+
+The trigger responds to a crossing of the threshold, not every sunny reading. Adjust the threshold for your area and use case. For automatic equipment control, add actual meter readings, readiness checks, operating limits, deadlines, tariffs and fail-safe behaviour. Do not start a device solely because the forecast exceeds a threshold.
+
+## Limitations and troubleshooting
+
+- **Sensor reads 0 W/m²:** this is normal at night, and may also occur when the model predicts extremely low solar radiation. A forecast is not proof of actual sunlight; compare against real measurements.
+- **Sensor is unavailable:** the service may be temporarily inaccessible, the response invalid, the current quarter missing, or the issue at least 60 minutes old. The integration does not turn missing data into zero. It retries on subsequent updates.
+- **Only 16 quarters:** versions before 0.3.0 use the older KNMI dataset. Update via HACS and restart Home Assistant to use the 96-quarter DWD window. The integration still understands valid 16-quarter legacy responses.
+- **My town is missing:** try another spelling or the municipality and consult the searchable catalogue. Only validated locations are selectable.
+- **The forecast differs from my solar panels:** the model grid represents an area, not your exact roof. Nearby cloud changes, terrain, trees, buildings and panel geometry can produce significant differences. Validate against your own measurements before using this for automatic decisions.
+- **Energy dashboard:** this integration provides irradiance in W/m², not a Home Assistant energy-production forecast provider or actual kWh meter. Use the sensor in dashboards, templates and automations; keep your regular measured-energy sensors.
+- **Database storage:** the full forecast is stored as a sensor attribute. Recorder may retain each distinct issue and state change. If historical forecasts are not needed, consider [Recorder exclusions](https://www.home-assistant.io/integrations/recorder/) for this sensor only; it continues to work live. Exclusion also removes its future Recorder history, so keep it recorded if you want to measure forecast accuracy.
+
+The sensor does not define a long-term statistics state class because it is a forecast rather than a measurement.
+
+## Upgrading and removal
+
+### Upgrading from CloudPrediction
+
+This project was previously named CloudPrediction. Versions 0.2.0 and later display the new name; version 0.3.0 switches to the DWD-backed service and the 24-hour window.
+
+Update the existing integration through HACS / Marketplace and restart Home Assistant. Existing configuration entries, unique IDs, sensor entity IDs, device names, dashboards and automation references are preserved. The technical domain `cloudprediction` remains unchanged. External clients of the original KNMI hostname may continue using it separately during the transition.
+
+### Removing the integration
+
+Remove the configured entries in Settings → Devices & services, uninstall via HACS, then restart Home Assistant. For manual installations remove only the integration's folder after removing its entries. No helpers or automations are created by the integration itself.
+
+## Privacy, sources and license
+
+The integration sends the town name you search for and the selected public location ID over HTTPS, along with ordinary connection metadata such as your IP address. It does not send your private Home Assistant address, GPS coordinates, entity states, device data, credentials or energy usage. The service uses public town centroids internally.
+
+**Data attribution**
+
+- [Deutscher Wetterdienst (DWD) ICON-D2-RUC Open Data](https://opendata.dwd.de/weather/nwp/v1/m/icon-d2-ruc/) — direct and diffuse radiation fields, processed into GHI by Solar Irradiance Forecast. [DWD terms and attribution](https://www.dwd.de/copyright).
+- [KNMI surface_solar_irradiance 1.0](https://dataplatform.knmi.nl/dataset/surface-solar-irradiance-1-0) — legacy satellite-based forecast, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- [PDOK / BAG](https://www.pdok.nl/) — public Dutch town catalogue.
+
+The integration source code and original brand icon are released under the [MIT license](LICENSE). Upstream data retain their own attribution and licensing terms.
+
+## Support and development
+
+This is an independent community integration by [Hekert-NET](https://github.com/Hekert-NET), not an official product of DWD, KNMI or Home Assistant.
+
+- [Releases and changelog](https://github.com/Hekert-NET/ha-cloudprediction/releases)
+- [Report an issue or request a feature](https://github.com/Hekert-NET/ha-cloudprediction/issues)
+
+When reporting a problem, include the integration version, Home Assistant version, selected town, actual source, issue timestamp, observed behaviour and relevant redacted logs. Do not post private information.
+
+Contributions are welcome. CI runs unit/API tests with synthetic fixtures, Hassfest and HACS validation. See [the workflow runs](https://github.com/Hekert-NET/ha-cloudprediction/actions). Live service checks are separate from CI.
