@@ -3,36 +3,35 @@
     "step": {
       "user": {
         "title": "Zoek je woonplaats",
-        "description": "Zoek een woonplaats in Nederland. Alleen de door jou ingevoerde naam wordt naar CloudPrediction verstuurd.",
+        "description": "Zoek een plaats in een beschikbaar land. Alleen de gekozen landcode en de ingevoerde plaatsnaam worden naar de dienst verstuurd; niet je adres of thuisco\u00f6rdinaten.",
         "data": {
           "query": "Woonplaats",
-          "roof_beta": "Privé dakbèta"
+          "country": "Land",
+          "roof_beta": "Dakb\u00e8ta (individueel dak)"
         }
       },
       "location": {
         "title": "Kies een woonplaats",
-        "description": "Selecteer de juiste gemeente en woonplaats.",
+        "description": "Selecteer de juiste plaats, gemeente of regio.",
         "data": {
           "location_id": "Woonplaats"
         }
       },
       "roof_beta": {
-        "title": "Privé dakbèta",
-        "description": "Maak een dak aan op https://solar-irradiance.hekert.net/beta/roofs. Voer het dak-ID en bèta-token in. De eerste verwerking kan langer duren.",
-        "data": {
-          "roof_id": "Dak-ID",
-          "roof_beta_token": "Privé bèta-token"
-        }
+        "title": "Dakb\u00e8ta",
+        "description": "Open de [kaarteditor]({roof_editor}), teken \u00e9\u00e9n dakvlak, vul de paneelgegevens in en keer terug. Klik daarna op Volgende. De eerste verwerking kan langer duren."
       }
     },
     "error": {
       "invalid_query": "Voer minstens twee tekens in.",
       "cannot_connect": "CloudPrediction is niet bereikbaar of gaf ongeldige gegevens terug.",
       "no_locations": "Geen overeenkomende woonplaatsen. Probeer een specifiekere naam.",
-      "invalid_location": "Kies een woonplaats uit de resultaten."
+      "invalid_location": "Kies een woonplaats uit de resultaten.",
+      "roof_pending": "Teken het dak eerst in de kaarteditor."
     },
     "abort": {
-      "already_configured": "Deze woonplaats is al ingesteld."
+      "already_configured": "Deze woonplaats is al ingesteld.",
+      "roof_beta_unavailable": "De dakb\u00e8ta is tijdelijk niet beschikbaar."
     }
   },
   "entity": {

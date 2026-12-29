@@ -3,36 +3,35 @@
     "step": {
       "user": {
         "title": "Find your town",
-        "description": "Search for a town in the Netherlands. Only the name you enter is sent to CloudPrediction.",
+        "description": "Find a town in an available country. Only the chosen country code and entered town name are sent to the service, not your address or home coordinates.",
         "data": {
           "query": "Town name",
-          "roof_beta": "Private roof beta"
+          "country": "Country",
+          "roof_beta": "Roof beta (individual roof)"
         }
       },
       "location": {
         "title": "Select a town",
-        "description": "Choose the municipality and location you want to monitor.",
+        "description": "Choose the correct town, municipality or region.",
         "data": {
           "location_id": "Town"
         }
       },
       "roof_beta": {
-        "title": "Private roof beta",
-        "description": "Create your roof at https://solar-irradiance.hekert.net/beta/roofs. Enter its ID and private beta token. Initial processing may take longer.",
-        "data": {
-          "roof_id": "Roof ID",
-          "roof_beta_token": "Private beta token"
-        }
+        "title": "Roof beta",
+        "description": "Open the [map editor]({roof_editor}), draw one roof and enter its panel configuration, then return and select Next. Initial processing may take longer."
       }
     },
     "error": {
       "invalid_query": "Enter at least two characters.",
       "cannot_connect": "CloudPrediction is unavailable or returned invalid data.",
       "no_locations": "No matching towns found. Try a more specific name.",
-      "invalid_location": "Choose a town from the results."
+      "invalid_location": "Choose a town from the results.",
+      "roof_pending": "Draw and register the roof in the map editor first."
     },
     "abort": {
-      "already_configured": "This town is already configured."
+      "already_configured": "This town is already configured.",
+      "roof_beta_unavailable": "The roof beta is temporarily unavailable."
     }
   },
   "entity": {

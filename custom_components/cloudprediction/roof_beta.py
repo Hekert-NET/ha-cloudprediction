@@ -70,6 +70,39 @@ async def fetch_roof(session, roof_id: int, token: str) -> dict:
         raise UpdateFailed("Roof beta unavailable or invalid response") from err
 
 
+async def pair_request(session, token: str | None = None) -> dict:
+    """Create a pairing or check a pairing with its own bearer token."""
+    try:
+        async with asyncio.timeout(15):
+            args = {"allow_redirects":False}
+            if token is not None:
+                args["headers"] = {"Authorization":f"Bearer {token}"}
+            method = session.post if token is None else session.get
+            async with method(f"{BASE_URL}/api/beta/pair", **args) as response:
+                if response.status != 200:
+                    raise ValueError(f"Roof pairing HTTP {response.status}")
+                body=bytearray()
+                async for chunk in response.content.iter_chunked(4096):
+                    body.extend(chunk)
+                    if len(body)>16384:
+                        raise ValueError("Invalid pairing reply")
+                data=json.loads(body)
+                if not isinstance(data,dict):
+                    raise ValueError("Invalid pairing reply")
+                if token is None:
+                    from uuid import UUID
+                    value=data["pair_code"]
+                    if str(UUID(value))!=value:
+                        raise ValueError("Invalid pairing code")
+                elif data.get("status") not in ("pending","registered"):
+                    raise ValueError("Invalid pairing status")
+                elif data["status"]=="registered" and (type(data.get("roof_id")) is not int or data["roof_id"]<1):
+                    raise ValueError("Invalid roof identifier")
+                return data
+    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError) as err:
+        raise UpdateFailed("Roof pairing unavailable") from err
+
+
 class RoofCoordinator(DataUpdateCoordinator[dict]):
     def __init__(self, hass, entry):
         super().__init__(hass, _LOGGER, name="roof beta", config_entry=entry, update_interval=timedelta(minutes=1), always_update=False)
