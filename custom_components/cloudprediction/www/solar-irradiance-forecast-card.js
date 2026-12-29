@@ -189,19 +189,55 @@ class SolarIrradianceForecastCard extends (globalThis.HTMLElement ?? class {}) {
 }
 
 class SolarIrradianceForecastCardEditor extends (globalThis.HTMLElement ?? class {}) {
-  constructor(){super();this.attachShadow({mode:"open"});}
-  setConfig(config){this._config=config;this.render();}
-  set hass(hass){this._hass=hass;this.render();}
-  render(){
-    if(!this._config||!this._hass)return;
-    const t=labels(this._hass);
-    const ids=[...new Set([this._config.entity,...candidates(this._hass)].filter(Boolean))];
-    this.shadowRoot.innerHTML=`<style>:host{display:block}label{display:block;font-size:.85rem;color:var(--secondary-text-color);margin:14px 0 5px}input,select{box-sizing:border-box;width:100%;padding:12px;border:1px solid var(--divider-color);border-radius:6px;color:var(--primary-text-color);background:var(--card-background-color);font:inherit}</style>
-      <label for="entity">${escape(t.entity)}</label><select id="entity"><option value="">${escape(t.select)}</option>${ids.map(id=>`<option value="${escape(id)}">${escape(this._hass.states[id]?.attributes?.friendly_name || id)} · ${escape(id)}</option>`).join("")}</select><label for="title">${escape(t.custom_title)}</label><input id="title" type="text" value="${escape(this._config.title??"")}">`;
-    const entity=this.shadowRoot.querySelector("#entity"), title=this.shadowRoot.querySelector("#title");
-    entity.value=this._config.entity||"";
-    const change=()=>{this._config={...this._config,entity:entity.value,title:title.value};this.dispatchEvent(new CustomEvent("config-changed",{detail:{config:this._config},bubbles:true,composed:true}));};
-    entity.addEventListener("change",change);title.addEventListener("change",change);
+  constructor() {
+    super();
+    this.attachShadow({mode:"open"});
+    this.shadowRoot.innerHTML = `<style>:host{display:block}label{display:block;font-size:.85rem;color:var(--secondary-text-color);margin:14px 0 5px}input,select{box-sizing:border-box;width:100%;padding:12px;border:1px solid var(--divider-color);border-radius:6px;color:var(--primary-text-color);background:var(--card-background-color);font:inherit}</style>
+      <label id="entity-label" for="entity"></label><select id="entity"></select>
+      <label id="title-label" for="title"></label><input id="title" type="text">`;
+    this._entity = this.shadowRoot.querySelector("#entity");
+    this._title = this.shadowRoot.querySelector("#title");
+    const change = () => {
+      this._config = {...this._config, entity:this._entity.value, title:this._title.value};
+      this.dispatchEvent(new CustomEvent("config-changed", {
+        detail:{config:this._config}, bubbles:true, composed:true,
+      }));
+    };
+    this._entity.addEventListener("change",change);
+    this._title.addEventListener("change",change);
+  }
+  setConfig(config) {
+    const titleChanged = config.title !== this._config?.title;
+    this._config = config;
+    if (titleChanged || this.shadowRoot.activeElement !== this._title) {
+      this._title.value = config.title ?? "";
+    }
+    this.render();
+  }
+  set hass(hass) {
+    this._hass = hass;
+    this.render();
+  }
+  render() {
+    if (!this._config || !this._hass) return;
+    const t = labels(this._hass);
+    this.shadowRoot.querySelector("#entity-label").textContent = t.entity;
+    this.shadowRoot.querySelector("#title-label").textContent = t.custom_title;
+    const ids = [...new Set([this._config.entity,...candidates(this._hass)].filter(Boolean))];
+    const options = [["",t.select],...ids.map(id => [id, (this._hass.states[id]?.attributes?.friendly_name || id) + " · " + id])];
+    const signature = JSON.stringify(options);
+    if (signature !== this._optionsSignature) {
+      this._entity.replaceChildren(...options.map(([value,label]) => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = label;
+        return option;
+      }));
+      this._optionsSignature = signature;
+    }
+    if (this._entity.value !== (this._config.entity || "")) {
+      this._entity.value = this._config.entity || "";
+    }
   }
 }
 if (globalThis.customElements) {

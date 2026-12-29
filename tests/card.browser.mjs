@@ -57,6 +57,31 @@ async function demo(context, mode) {
   assert.equal(Number(await slider.inputValue()),before+1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.deepEqual(errors,[]);
+  // Editor must preserve typing, focus and selection across HA updates.
+  await page.evaluate(()=>{
+    const editor=document.createElement("solar-irradiance-forecast-card-editor");
+    editor.setConfig({entity:"sensor.cloudprediction_example", title:"Old title"});
+    editor.hass=demoCard._hass;
+    document.querySelector("#mount").append(editor);
+    window.demoEditor=editor;
+    window.editorChange=null;
+    editor.addEventListener("config-changed",event=>window.editorChange=event.detail.config);
+  });
+  const titleField=page.locator("solar-irradiance-forecast-card-editor #title");
+  await titleField.fill("New title being edited");
+  await page.evaluate(()=>{
+    demoEditor.hass={...demoCard._hass,states:{...demoCard._hass.states,"sensor.unrelated":{state:"1",attributes:{}}}};
+  });
+  assert.equal(await titleField.inputValue(),"New title being edited");
+  assert.equal(await page.evaluate(()=>demoEditor.shadowRoot.activeElement===demoEditor.shadowRoot.querySelector("#title")),true);
+  await page.evaluate(()=>{
+    demoEditor.hass={...demoCard._hass,states:{...demoCard._hass.states,"sensor.cloudprediction_another":{state:"0",attributes:{friendly_name:"Another town"}}}};
+  });
+  assert.equal(await titleField.inputValue(),"New title being edited");
+  assert.equal(await page.evaluate(()=>demoEditor.shadowRoot.activeElement===demoEditor.shadowRoot.querySelector("#title")),true);
+  await titleField.press("Tab");
+  assert.equal(await page.evaluate(()=>window.editorChange?.title),"New title being edited");
+  assert.equal(await page.locator("solar-irradiance-forecast-card-editor option[value='sensor.cloudprediction_another']").count(),1);
   // Expired/unavailable should replace the graph, never leave the old series.
   await page.evaluate(()=>{
     demoCard.hass={language:"nl",config:{time_zone:"Europe/Amsterdam"},states:{"sensor.cloudprediction_example":{state:"unavailable",attributes:{}}}};
