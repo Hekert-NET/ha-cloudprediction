@@ -95,6 +95,12 @@ The first live international catalogue (DWD model 29 December 2026 16:00 UTC) co
 
 Dutch IDs stay the same official BAG/PDOK towns and centroids (not individual addresses). International populated places use GeoNames cities500 (population over 500 or administrative seats through PPLA4), with stable namespaced GeoNames IDs and validated native DWD grid mapping. [Search Berlin](https://solar-irradiance.hekert.net/api/v1/locations?q=Berlin&country=DE) or [Amsterdam](https://solar-irradiance.hekert.net/api/v1/locations?q=Amsterdam&country=NL). GeoNames data is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see [GeoNames downloads](https://www.geonames.org/export/).
 
+## Roof beta (pre-release, Netherlands only)
+
+Install the `v0.6.0-beta.1` pre-release only if you want to test individual roof forecasts. Existing town entries stay the same. In Add integration, select **Roof beta**. Open the map editor link displayed by Home Assistant, search your address, draw one polygon around the panels, and enter kWp, tilt and azimuth. Return to Home Assistant and select Next. It pairs the roof automatically. Repeat for a second roof or canopy. No separate account, addon, shared token or manual roof code is needed.
+
+The server retrieves a small 0.5 m AHN DSM window around the roof (250 m margin), samples horizon angles and discards the raw file. The editor sends the roof polygon and configuration to the service; it stores the compact profile and coordinates, but not the entered street address. An automatically generated per-roof access capability prevents other clients from reading the roof. Roof forecasts use a nearest-town DWD weather grid, separate direct/diffuse components where available, solar position, horizon and panel settings. Until the first new DWD component run the diffuse split is explicitly estimated. Output remains an estimate, not actual PV production. No appliances are controlled. Processing status is visible before a forecast is available; allow up to an hour. The roof beta is experimental and may have queue/coverage limitations.
+
 ## How the forecast is produced
 
 Home Assistant does not download the weather-model files or run a weather model. It contacts the centrally operated, read-only [Solar Irradiance Forecast service](https://solar-irradiance.hekert.net) over HTTPS.

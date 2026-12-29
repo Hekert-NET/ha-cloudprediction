@@ -2,10 +2,9 @@
   "config": {
     "step": {
       "user": {
-        "title": "Zoek je woonplaats",
-        "description": "Zoek een plaats in een beschikbaar land. Alleen de gekozen landcode en de ingevoerde plaatsnaam worden naar de dienst verstuurd; niet je adres of thuiscoördinaten.",
+        "title": "Kies een land",
+        "description": "Kies een land uit de beschikbare DWD-dekking.",
         "data": {
-          "query": "Woonplaats",
           "country": "Land"
         }
       },
@@ -15,16 +14,30 @@
         "data": {
           "location_id": "Woonplaats"
         }
+      },
+      "roof_beta": {
+        "title": "Dakb\u00e8ta",
+        "description": "Open de [kaarteditor]({roof_editor}), teken \u00e9\u00e9n dakvlak, vul de paneelgegevens in en keer terug. Klik daarna op Volgende. De eerste verwerking kan langer duren."
+      },
+      "search": {
+        "title": "Kies een voorspelling",
+        "description": "Zoek een plaats of, indien beschikbaar, teken een eigen dakvlak.",
+        "data": {
+          "query": "Plaatsnaam",
+          "roof_beta": "Dakb\u00e8ta (individueel dak)"
+        }
       }
     },
     "error": {
       "invalid_query": "Voer minstens twee tekens in.",
       "cannot_connect": "CloudPrediction is niet bereikbaar of gaf ongeldige gegevens terug.",
       "no_locations": "Geen overeenkomende woonplaatsen. Probeer een specifiekere naam.",
-      "invalid_location": "Kies een woonplaats uit de resultaten."
+      "invalid_location": "Kies een woonplaats uit de resultaten.",
+      "roof_pending": "Teken het dak eerst in de kaarteditor."
     },
     "abort": {
-      "already_configured": "Deze woonplaats is al ingesteld."
+      "already_configured": "Deze woonplaats is al ingesteld.",
+      "roof_beta_unavailable": "De dakb\u00e8ta is tijdelijk niet beschikbaar."
     }
   },
   "entity": {

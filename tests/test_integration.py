@@ -49,7 +49,7 @@ async def test_flow_chooses_id_then_creates_entry(hass, forecast):
     ):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
         assert result["type"] is FlowResultType.FORM
-        assert result["step_id"] == "user"
+        assert result["step_id"] == "search"
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {CONF_QUERY: "Example Town"}
         )
@@ -154,8 +154,11 @@ async def test_flow_country_catalogue_and_foreign_id(hass):
         result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
         assert result["step_id"] == "user"
         result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {CONF_COUNTRY: "DE", CONF_QUERY: "Berlin"}
+            result["flow_id"], {CONF_COUNTRY: "DE"}
         )
+        assert result["step_id"] == "search"
+        assert "roof_beta" not in {str(k) for k in result["data_schema"].schema}
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_QUERY: "Berlin"})
         search.assert_awaited_once_with("Berlin", country="DE")
         assert result["step_id"] == "location"
         result = await hass.config_entries.flow.async_configure(
@@ -172,3 +175,32 @@ async def test_flow_country_catalogue_and_foreign_id(hass):
         state = next(s for s in hass.states.async_all("sensor") if s.attributes.get("location_id") == foreign["id"])
         assert len(state.attributes["forecast"]) == 96
         assert state.attributes["source"] == "DWD ICON-D2-RUC"
+
+async def test_nl_roof_automatic_pairing_and_pending_sensors(hass):
+    code = "01234567-89ab-cdef-0123-456789abcdef"
+    pending = {"roof_id": 20, "name": "Test roof", "status": "pending", "forecast": None}
+    with (
+        patch("custom_components.cloudprediction.config_flow.CloudPredictionClient.countries",
+              new=AsyncMock(return_value=(Country("NL", "Netherlands", 2503),))),
+        patch("custom_components.cloudprediction.config_flow.pair_request",
+              new=AsyncMock(side_effect=[{"pair_code": code}, {"status": "pending", "roof_id": None}, {"status": "registered", "roof_id": 20}])),
+        patch("custom_components.cloudprediction.config_flow.fetch_roof", new=AsyncMock(return_value=pending)),
+        patch("custom_components.cloudprediction.roof_beta.fetch_roof", new=AsyncMock(return_value=pending)),
+    ):
+        result=await hass.config_entries.flow.async_init(DOMAIN,context={"source":config_entries.SOURCE_USER})
+        result=await hass.config_entries.flow.async_configure(result["flow_id"],{CONF_COUNTRY:"NL"})
+        assert result["step_id"]=="search"
+        result=await hass.config_entries.flow.async_configure(result["flow_id"],{"roof_beta":True})
+        assert result["step_id"]=="roof_beta"
+        assert result["description_placeholders"]["roof_editor"].endswith("#pair="+code)
+        result=await hass.config_entries.flow.async_configure(result["flow_id"],{})
+        assert result["errors"]=={"base":"roof_pending"}
+        result=await hass.config_entries.flow.async_configure(result["flow_id"],{})
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        assert result["data"]["roof_id"]==20
+        assert result["data"]["roof_beta_token"]==code
+        await hass.async_block_till_done()
+        sensors=hass.states.async_all("sensor")
+        state=next(s for s in sensors if s.attributes.get("roof_id")==20)
+        assert state.state=="pending"
+        assert any(s.state==STATE_UNAVAILABLE for s in sensors)
