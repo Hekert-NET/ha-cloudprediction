@@ -165,3 +165,47 @@ async def test_invalid_late_quarter_rejects_entire_long_window(change):
     change(data)
     with pytest.raises(CloudPredictionError):
         await CloudPredictionClient(response_session(data)).forecast(LOCATION["id"], now=NOW)
+
+
+async def test_countries_and_country_filtered_search():
+    countries = {"countries": [
+        {"code": "NL", "name": "Netherlands", "locations": 2503},
+        {"code": "DE", "name": "Germany", "locations": 12056},
+    ]}
+    session = response_session(countries)
+    result = await CloudPredictionClient(session).countries()
+    assert [country.code for country in result] == ["NL", "DE"]
+    assert session.get.call_args.args[0].endswith("/api/v1/countries")
+    assert session.get.call_args.kwargs["params"] == {}
+    foreign = {**LOCATION, "id": "geo-DE-2950159", "name": "Berlin", "municipality": "Germany (DE) · Berlin"}
+    session = response_session({"locations": [foreign]})
+    choices = await CloudPredictionClient(session).locations("Berlin", country="DE")
+    assert choices[0].id == foreign["id"]
+    assert "Germany (DE)" in choices[0].label
+    assert session.get.call_args.kwargs["params"] == {"q": "Berlin", "country": "DE"}
+
+
+@pytest.mark.parametrize("rows", [
+    [], [{"code": "DE", "name": "Germany", "locations": 0}],
+    [{"code": "de", "name": "Germany", "locations": 1}],
+    [{"code": "DE", "name": "Germany", "locations": True}],
+    [{"code": "DE", "name": "Germany", "locations": 1}] * 2,
+])
+async def test_invalid_country_catalogue(rows):
+    with pytest.raises(CloudPredictionError):
+        await CloudPredictionClient(response_session({"countries": rows})).countries()
+
+
+async def test_invalid_country_search_never_contacts_service():
+    session = MagicMock()
+    with pytest.raises(CloudPredictionError):
+        await CloudPredictionClient(session).locations("Berlin", country="Germany")
+    session.get.assert_not_called()
+
+
+async def test_foreign_forecast_string_id():
+    data = payload(NOW, quarters=96)
+    data["location"] = {**LOCATION, "id": "geo-DE-2950159", "municipality": "Germany (DE) · Berlin"}
+    result = await CloudPredictionClient(response_session(data)).forecast("geo-DE-2950159", now=NOW)
+    assert result.location.id == "geo-DE-2950159"
+    assert len(result.forecast) == 96

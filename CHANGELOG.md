@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Select a country from the API’s current location catalogue before searching for a town, with query-only compatibility for older catalogues.
+- Support international place identifiers without changing existing Dutch location identifiers, config entries, entity IDs or the forecast format.
+
 ## 0.3.0
 
 - Switch the default API endpoint to `https://solar-irradiance.hekert.net`; the previous `https://cloudprediction.hekert.net` API remains available.

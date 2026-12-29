@@ -3,14 +3,15 @@
     "step": {
       "user": {
         "title": "Find your town",
-        "description": "Search for a town in the Netherlands. Only the name you enter is sent to CloudPrediction.",
+        "description": "Find a town in an available country. Only the chosen country code and entered town name are sent to the service, not your address or home coordinates.",
         "data": {
-          "query": "Town name"
+          "query": "Town name",
+          "country": "Country"
         }
       },
       "location": {
         "title": "Select a town",
-        "description": "Choose the municipality and location you want to monitor.",
+        "description": "Choose the correct town, municipality or region.",
         "data": {
           "location_id": "Town"
         }
