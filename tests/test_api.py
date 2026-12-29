@@ -34,6 +34,7 @@ async def test_valid_forecast_and_location_id():
     assert result.current(NOW).irradiance_w_m2 == 10.1
     assert session.get.call_args.kwargs["params"] == {"location_id": LOCATION["id"]}
     assert session.get.call_args.kwargs["allow_redirects"] is False
+    assert session.get.call_args.args[0] == "https://solar-irradiance.hekert.net/api/v1/solar/forecast"
     assert result.forecast[0].as_dict()["start"].endswith("+00:00")
 
 
