@@ -104,6 +104,16 @@ class Forecast:
     source_url: str
     forecast: tuple[Quarter, ...]
 
+    @property
+    def attribution(self) -> str:
+        """Credit the actual upstream provider, not a hardcoded model."""
+        host = urlparse(self.source_url).hostname or ""
+        if (host == "knmi.nl" or host.endswith(".knmi.nl")) and "knmi" in self.source.casefold():
+            return "Solar irradiance forecast: KNMI, CC BY 4.0; processed by CloudPrediction"
+        if (host == "dwd.de" or host.endswith(".dwd.de")) and "dwd" in self.source.casefold():
+            return "Solar irradiance forecast: Deutscher Wetterdienst (DWD); processed by CloudPrediction"
+        return f"Solar irradiance forecast: {self.source}; processed by CloudPrediction"
+
     def current(self, now: datetime) -> Quarter | None:
         return next((row for row in self.forecast if row.start <= now < row.end), None)
 

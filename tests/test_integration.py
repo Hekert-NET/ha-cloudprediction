@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from homeassistant import config_entries
-from homeassistant.const import STATE_UNAVAILABLE
+from homeassistant.const import ATTR_ATTRIBUTION, STATE_UNAVAILABLE
 from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -85,6 +85,25 @@ async def test_sensor_setup_unavailability_recovery_unload(hass, forecast):
         entity_id = state.entity_id
         assert float(state.state) == forecast.current(datetime.now(UTC)).irradiance_w_m2
         assert len(state.attributes["forecast"]) == 16
+        assert "KNMI, CC BY 4.0" in state.attributes[ATTR_ATTRIBUTION]
+        # Switch upstream provider during an ordinary polling cycle, without
+        # creating a new config entry or changing the existing sensor identity.
+        now = datetime.now(UTC)
+        data = payload(now)
+        data.update(
+            source="DWD ICON-D2-RUC",
+            source_url="https://opendata.dwd.de/weather/nwp/",
+        )
+        fetch.return_value = Forecast.parse(data, LOCATION["id"], now)
+        await entry.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+        state = hass.states.get(entity_id)
+        assert state.attributes["source"] == "DWD ICON-D2-RUC"
+        assert state.attributes["source_url"] == data["source_url"]
+        assert "Deutscher Wetterdienst (DWD)" in state.attributes[ATTR_ATTRIBUTION]
+        assert "KNMI" not in state.attributes[ATTR_ATTRIBUTION]
+        assert len(state.attributes["forecast"]) == 16
+        assert len([s for s in hass.states.async_all("sensor") if s.attributes.get("location_id") == LOCATION["id"]]) == 1
         fetch.side_effect = CloudPredictionError("HTTP 503")
         await entry.runtime_data.async_refresh()
         await hass.async_block_till_done()
