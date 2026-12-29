@@ -27,6 +27,7 @@ It is a radiation forecast, not an estimate of your solar installation's product
 - [Configuration and coverage](#configuration-and-coverage)
 - [How the forecast is produced](#how-the-forecast-is-produced)
 - [Entities and attributes](#entities-and-attributes)
+- [Optional forecast card](#optional-forecast-card)
 - [Examples](#examples)
 - [Limitations and troubleshooting](#limitations-and-troubleshooting)
 - [Upgrading and removal](#upgrading-and-removal)
@@ -130,6 +131,24 @@ Each `forecast` entry contains three fields:
 This is an illustrative row, not a live prediction. Times are UTC; the start is inclusive and the end exclusive. The full window begins at `issued_at`, so some earliest rows may already have elapsed when Home Assistant receives it. Only use intervals overlapping the current time or the intended future period. Convert to local time when displaying or scheduling.
 
 Explore the [live 24-hour API response](https://solar-irradiance.hekert.net/api/v1/solar/forecast?location_id=1546) (Dedemsvaart, public BAG location ID 1546). The legacy [four-hour KNMI response](https://cloudprediction.hekert.net/api/v1/solar/forecast?location_id=1546) remains available separately with the same JSON structure.
+
+## Optional forecast card
+
+Version 0.4.0 includes a native, theme-compatible Lovelace graph for the current and remaining quarter-hour forecast. It displays the current and peak predicted W/m², the local finish time, and individual quarters by pointing, tapping or using the keyboard. It uses the existing sensor attributes: no extra sensors, storage or API calls.
+
+After installing/updating the integration and restarting Home Assistant, go to **Settings → Dashboards → ⋮ → Resources** as an administrator (enable Advanced mode in your profile if needed). Add a resource of type **JavaScript module** with URL:
+
+`/cloudprediction/solar-irradiance-forecast-card.js`
+
+Then add **Solar Irradiance Forecast** from the dashboard card picker, select your sensor, or add a Manual card:
+
+```yaml
+type: custom:solar-irradiance-forecast-card
+entity: sensor.my_solar_irradiance_forecast
+title: Solar irradiance
+```
+
+Replace the example entity ID with your actual installed forecast sensor ID. See [CARD.md](CARD.md) for YAML-managed resources and further details. The integration does not edit existing dashboards or add the resource automatically.
 
 ## Examples
 

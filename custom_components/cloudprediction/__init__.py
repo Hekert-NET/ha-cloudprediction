@@ -1,11 +1,28 @@
 """CloudPrediction solar irradiance forecast integration."""
 
+from pathlib import Path
+
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.typing import ConfigType
 
 from .coordinator import CloudPredictionConfigEntry, CloudPredictionCoordinator
 
 PLATFORMS = [Platform.SENSOR]
+CARD_URL = "/cloudprediction/solar-irradiance-forecast-card.js"
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the optional Lovelace module once, without changing dashboards."""
+    await hass.http.async_register_static_paths([
+        StaticPathConfig(
+            CARD_URL,
+            str(Path(__file__).parent / "www" / "solar-irradiance-forecast-card.js"),
+            cache_headers=False,
+        )
+    ])
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: CloudPredictionConfigEntry) -> bool:
