@@ -5,10 +5,13 @@
     "@KevinHekert"
   ],
   "config_flow": true,
+  "dependencies": [
+    "http"
+  ],
   "documentation": "https://github.com/Hekert-NET/ha-cloudprediction",
   "integration_type": "service",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/Hekert-NET/ha-cloudprediction/issues",
   "requirements": [],
-  "version": "0.4.0"
+  "version": "0.5.0"
 }

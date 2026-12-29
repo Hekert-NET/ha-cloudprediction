@@ -1,9 +1,16 @@
 # Changelog
 
-## 0.4.0
+## 0.5.0
 
 - Select a country from the API’s current location catalogue before searching for a town, with query-only compatibility for older catalogues.
 - Support international place identifiers without changing existing Dutch location identifiers, config entries, entity IDs or the forecast format.
+
+## 0.4.0
+
+- Optional native Lovelace card for the remaining 24-hour or legacy 4-hour forecast, with theme-compatible graph, current and peak irradiance, local time and interactive quarter selection.
+- Includes card picker, entity/title editor, responsive desktop/mobile layout, keyboard access and explicit unavailable/invalid/stale messages.
+- Serves only the card JavaScript module via the integration's Home Assistant HTTP resource route; no automatic dashboard edits, extra sensor, polling or database storage.
+- Add native HTTP route tests, JavaScript data/timezone validation, and Chromium desktop/mobile smoke tests. See [CARD.md](CARD.md) for setup.
 
 ## 0.3.0
 
