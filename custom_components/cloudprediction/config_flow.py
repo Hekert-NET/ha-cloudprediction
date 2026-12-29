@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.helpers.update_coordinator import UpdateFailed
+from .roof_beta import CONF_ROOF_ID, CONF_ROOF_TOKEN, CONF_ROOF_NAME, fetch_roof
 
 from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -33,7 +35,9 @@ class CloudPredictionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Search for Dutch towns."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            query = user_input[CONF_QUERY].strip()
+            if user_input.get("roof_beta"):
+                return await self.async_step_roof_beta()
+            query = user_input.get(CONF_QUERY, "").strip()
             if len(query) < 2:
                 errors[CONF_QUERY] = "invalid_query"
             else:
@@ -48,7 +52,7 @@ class CloudPredictionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     errors["base"] = "no_locations"
         return self.async_show_form(
             step_id="user",
-            data_schema=vol.Schema({vol.Required(CONF_QUERY): vol.All(str, vol.Length(min=2, max=100))}),
+            data_schema=vol.Schema({vol.Optional(CONF_QUERY): vol.All(str, vol.Length(max=100)), vol.Optional("roof_beta", default=False): bool}),
             errors=errors,
         )
 
@@ -94,3 +98,22 @@ class CloudPredictionConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ),
             errors=errors,
         )
+
+    async def async_step_roof_beta(self, user_input: dict[str, Any] | None = None):
+        """Use a roof ID created in the private server-side map editor."""
+        errors = {}
+        if user_input is not None:
+            try:
+                roof_id = int(user_input[CONF_ROOF_ID])
+                token = user_input[CONF_ROOF_TOKEN].strip()
+                data = await fetch_roof(async_get_clientsession(self.hass), roof_id, token)
+            except (ValueError, UpdateFailed):
+                errors["base"] = "cannot_connect"
+            else:
+                await self.async_set_unique_id(f"roof_{roof_id}")
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(title=data["name"], data={CONF_ROOF_ID:roof_id,CONF_ROOF_TOKEN:token,CONF_ROOF_NAME:data["name"]})
+        from homeassistant.helpers.selector import TextSelector, TextSelectorConfig, TextSelectorType
+        return self.async_show_form(step_id="roof_beta", data_schema=vol.Schema({
+            vol.Required(CONF_ROOF_ID):vol.All(vol.Coerce(int),vol.Range(min=1)),
+            vol.Required(CONF_ROOF_TOKEN):TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))}),errors=errors)

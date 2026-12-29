@@ -5,7 +5,8 @@
         "title": "Zoek je woonplaats",
         "description": "Zoek een woonplaats in Nederland. Alleen de door jou ingevoerde naam wordt naar CloudPrediction verstuurd.",
         "data": {
-          "query": "Woonplaats"
+          "query": "Woonplaats",
+          "roof_beta": "Privé dakbèta"
         }
       },
       "location": {
@@ -13,6 +14,14 @@
         "description": "Selecteer de juiste gemeente en woonplaats.",
         "data": {
           "location_id": "Woonplaats"
+        }
+      },
+      "roof_beta": {
+        "title": "Privé dakbèta",
+        "description": "Maak een dak aan op https://solar-irradiance.hekert.net/beta/roofs. Voer het dak-ID en bèta-token in. De eerste verwerking kan langer duren.",
+        "data": {
+          "roof_id": "Dak-ID",
+          "roof_beta_token": "Privé bèta-token"
         }
       }
     },

@@ -5,7 +5,8 @@
         "title": "Find your town",
         "description": "Search for a town in the Netherlands. Only the name you enter is sent to CloudPrediction.",
         "data": {
-          "query": "Town name"
+          "query": "Town name",
+          "roof_beta": "Private roof beta"
         }
       },
       "location": {
@@ -13,6 +14,14 @@
         "description": "Choose the municipality and location you want to monitor.",
         "data": {
           "location_id": "Town"
+        }
+      },
+      "roof_beta": {
+        "title": "Private roof beta",
+        "description": "Create your roof at https://solar-irradiance.hekert.net/beta/roofs. Enter its ID and private beta token. Initial processing may take longer.",
+        "data": {
+          "roof_id": "Roof ID",
+          "roof_beta_token": "Private beta token"
         }
       }
     },

@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .const import BASE_URL, CONF_LOCATION_ID, CONF_LOCATION_NAME, CONF_MUNICIPALITY, DOMAIN
+from .roof_beta import CONF_ROOF_ID, RoofSensor
 from .coordinator import CloudPredictionConfigEntry, CloudPredictionCoordinator
 
 
@@ -24,6 +25,9 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Add one forecast sensor per configured town."""
+    if CONF_ROOF_ID in entry.data:
+        async_add_entities([RoofSensor(entry.runtime_data,entry,k) for k in ("status","power","energy")])
+        return
     async_add_entities([IrradianceSensor(entry.runtime_data, entry)])
 
 
