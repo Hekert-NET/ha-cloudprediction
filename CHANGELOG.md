@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Switch the default API endpoint to `https://solar-irradiance.hekert.net`; the previous `https://cloudprediction.hekert.net` API remains available.
+- Accept the new complete 96-quarter (24-hour) forecast by default, as well as the earlier 16-quarter (4-hour) response, without truncating the sensor's forecast attribute.
+- Validate the entire window before publishing a state; invalid, missing, nonconsecutive or incorrect-length series are unavailable, including invalid data beyond the first four hours.
+- Preserve the existing API paths and JSON fields, domain, unique IDs, entity IDs, timestamps, polling and stale handling.
+- Add regression coverage for both window lengths and switching from KNMI to DWD and back.
+
 ## 0.2.0
 
 - Rename the displayed HACS and Home Assistant integration to Solar Irradiance Forecast (formerly CloudPrediction). The technical domain, repository, API, device names and entity IDs remain unchanged.

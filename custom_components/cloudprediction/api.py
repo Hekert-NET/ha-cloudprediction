@@ -15,6 +15,7 @@ import aiohttp
 from .const import BASE_URL, MAX_FORECAST_AGE
 
 QUARTER = timedelta(minutes=15)
+SUPPORTED_QUARTER_COUNTS = frozenset({16, 96})
 
 
 class CloudPredictionError(Exception):
@@ -137,8 +138,8 @@ class Forecast:
         if urlparse(source_url).scheme != "https" or not urlparse(source_url).hostname:
             raise ValueError("Invalid source URL")
         rows_raw = raw["forecast"]
-        if not isinstance(rows_raw, list) or len(rows_raw) != 16:
-            raise ValueError("Expected 16 quarters")
+        if not isinstance(rows_raw, list) or len(rows_raw) not in SUPPORTED_QUARTER_COUNTS:
+            raise ValueError("Expected exactly 16 or 96 quarters")
         rows = []
         expected_start = issued
         for item in rows_raw:

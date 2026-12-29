@@ -89,7 +89,7 @@ async def test_sensor_setup_unavailability_recovery_unload(hass, forecast):
         # Switch upstream provider during an ordinary polling cycle, without
         # creating a new config entry or changing the existing sensor identity.
         now = datetime.now(UTC)
-        data = payload(now)
+        data = payload(now, quarters=96)
         data.update(
             source="DWD ICON-D2-RUC",
             source_url="https://opendata.dwd.de/weather/nwp/",
@@ -102,15 +102,20 @@ async def test_sensor_setup_unavailability_recovery_unload(hass, forecast):
         assert state.attributes["source_url"] == data["source_url"]
         assert "Deutscher Wetterdienst (DWD)" in state.attributes[ATTR_ATTRIBUTION]
         assert "KNMI" not in state.attributes[ATTR_ATTRIBUTION]
-        assert len(state.attributes["forecast"]) == 16
+        assert len(state.attributes["forecast"]) == 96
+        assert state.attributes["forecast"][-1]["end"] == fetch.return_value.forecast[-1].end.isoformat()
         assert len([s for s in hass.states.async_all("sensor") if s.attributes.get("location_id") == LOCATION["id"]]) == 1
         fetch.side_effect = CloudPredictionError("HTTP 503")
         await entry.runtime_data.async_refresh()
         await hass.async_block_till_done()
         assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
         fetch.side_effect = None
+        # A temporary fallback to the legacy 4-hour source remains compatible.
+        fetch.return_value = forecast
         await entry.runtime_data.async_refresh()
         await hass.async_block_till_done()
         assert hass.states.get(entity_id).state != STATE_UNAVAILABLE
+        assert "KNMI" in hass.states.get(entity_id).attributes["source"]
+        assert len(hass.states.get(entity_id).attributes["forecast"]) == 16
         assert await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()

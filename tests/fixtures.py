@@ -11,7 +11,7 @@ LOCATION = {
 }
 
 
-def payload(now: datetime | None = None) -> dict:
+def payload(now: datetime | None = None, *, quarters: int = 16) -> dict:
     now = now or datetime.now(UTC)
     start = now.replace(minute=now.minute // 15 * 15, second=0, microsecond=0) - timedelta(minutes=15)
     return {
@@ -26,6 +26,6 @@ def payload(now: datetime | None = None) -> dict:
                 "end": (start + timedelta(minutes=(i + 1) * 15)).isoformat(),
                 "irradiance_w_m2": i * 10.1,
             }
-            for i in range(16)
+            for i in range(quarters)
         ],
     }

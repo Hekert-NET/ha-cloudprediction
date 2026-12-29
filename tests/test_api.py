@@ -34,6 +34,7 @@ async def test_valid_forecast_and_location_id():
     assert result.current(NOW).irradiance_w_m2 == 10.1
     assert session.get.call_args.kwargs["params"] == {"location_id": LOCATION["id"]}
     assert session.get.call_args.kwargs["allow_redirects"] is False
+    assert session.get.call_args.args[0] == "https://solar-irradiance.hekert.net/api/v1/solar/forecast"
     assert result.forecast[0].as_dict()["start"].endswith("+00:00")
 
 
@@ -118,3 +119,49 @@ async def test_current_source_and_attribution(source, url, expected):
     assert "processed by CloudPrediction" in run.attribution
     assert len(run.forecast) == 16
     assert run.current(NOW).irradiance_w_m2 == 10.1
+
+
+@pytest.mark.parametrize("quarters", [16, 96])
+async def test_supported_complete_forecast_windows(quarters):
+    data = payload(NOW, quarters=quarters)
+    if quarters == 96:
+        data.update(
+            source="DWD ICON-D2-RUC",
+            source_url="https://opendata.dwd.de/weather/nwp/",
+        )
+    session = response_session(data)
+    run = await CloudPredictionClient(session).forecast(LOCATION["id"], now=NOW)
+    assert len(run.forecast) == quarters
+    assert run.forecast[0].start == run.issued_at
+    assert run.forecast[-1].end == run.issued_at + timedelta(minutes=15 * quarters)
+    assert run.current(NOW).irradiance_w_m2 == 10.1
+    assert run.forecast[-1].irradiance_w_m2 == (quarters - 1) * 10.1
+    assert not run.is_fresh(run.issued_at + timedelta(minutes=60))
+    assert session.get.call_args.kwargs["params"] == {"location_id": LOCATION["id"]}
+
+
+@pytest.mark.parametrize("quarters", [0, 15, 17, 95, 97])
+async def test_incomplete_or_unsupported_window_length(quarters):
+    with pytest.raises(CloudPredictionError):
+        await CloudPredictionClient(response_session(payload(NOW, quarters=quarters))).forecast(
+            LOCATION["id"], now=NOW
+        )
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda data: data["forecast"][65].update(start=data["forecast"][64]["start"]),
+        lambda data: data["forecast"][65].update(start=data["forecast"][66]["start"]),
+        lambda data: data["forecast"][95].update(end=data["forecast"][94]["end"]),
+        lambda data: data["forecast"][95].update(irradiance_w_m2=None),
+        lambda data: data["forecast"][95].update(irradiance_w_m2=-1),
+        lambda data: data["forecast"][95].update(irradiance_w_m2=float("nan")),
+        lambda data: data["forecast"][95].update(irradiance_w_m2=1501),
+    ],
+)
+async def test_invalid_late_quarter_rejects_entire_long_window(change):
+    data = payload(NOW, quarters=96)
+    change(data)
+    with pytest.raises(CloudPredictionError):
+        await CloudPredictionClient(response_session(data)).forecast(LOCATION["id"], now=NOW)
