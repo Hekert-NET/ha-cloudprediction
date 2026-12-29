@@ -97,3 +97,24 @@ async def test_duplicate_town_names_are_disambiguated():
 async def test_bad_location_response():
     with pytest.raises(CloudPredictionError):
         await CloudPredictionClient(response_session({"locations": [LOCATION, LOCATION]})).locations("Example Town")
+
+
+@pytest.mark.parametrize(
+    ("source", "url", "expected"),
+    [
+        ("DWD ICON-D2-RUC", "https://opendata.dwd.de/weather/nwp/", "Deutscher Wetterdienst (DWD)"),
+        ("KNMI surface_solar_irradiance 1.0", "https://dataplatform.knmi.nl/dataset/surface-solar-irradiance-1-0", "KNMI, CC BY 4.0"),
+        ("Other weather service", "https://example.test/forecast", "Other weather service"),
+        ("DWD ICON-D2-RUC", "https://dwd.de.example.test/forecast", "DWD ICON-D2-RUC"),
+    ],
+)
+async def test_current_source_and_attribution(source, url, expected):
+    data = payload(NOW)
+    data.update(source=source, source_url=url)
+    run = await CloudPredictionClient(response_session(data)).forecast(LOCATION["id"], now=NOW)
+    assert run.source == source
+    assert run.source_url == url
+    assert expected in run.attribution
+    assert "processed by CloudPrediction" in run.attribution
+    assert len(run.forecast) == 16
+    assert run.current(NOW).irradiance_w_m2 == 10.1

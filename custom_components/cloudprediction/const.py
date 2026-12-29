@@ -10,4 +10,3 @@ CONF_LOCATION_NAME = "location_name"
 CONF_MUNICIPALITY = "municipality"
 UPDATE_INTERVAL = timedelta(minutes=15)
 MAX_FORECAST_AGE = timedelta(minutes=60)
-ATTRIBUTION = "Solar radiation nowcast: KNMI, CC BY 4.0"

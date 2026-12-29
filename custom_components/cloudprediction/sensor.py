@@ -14,7 +14,7 @@ from homeassistant.helpers.event import async_track_utc_time_change
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import ATTRIBUTION, BASE_URL, CONF_LOCATION_ID, CONF_LOCATION_NAME, CONF_MUNICIPALITY, DOMAIN
+from .const import BASE_URL, CONF_LOCATION_ID, CONF_LOCATION_NAME, CONF_MUNICIPALITY, DOMAIN
 from .coordinator import CloudPredictionConfigEntry, CloudPredictionCoordinator
 
 
@@ -83,7 +83,7 @@ class IrradianceSensor(CoordinatorEntity[CloudPredictionCoordinator], SensorEnti
             return {}
         issue = self.coordinator.data
         return {
-            ATTR_ATTRIBUTION: ATTRIBUTION,
+            ATTR_ATTRIBUTION: issue.attribution,
             "source": issue.source,
             "source_url": issue.source_url,
             "issued_at": issue.issued_at.isoformat(),
