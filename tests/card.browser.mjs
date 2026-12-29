@@ -27,8 +27,8 @@ async function demo(context, mode) {
   await page.evaluate(()=>{
     const now=Date.now(), start=Math.floor(now/900000)*900000-900000;
     const entity="sensor.cloudprediction_example";
-    const attrs={device_class:"irradiance",location:"Dedemsvaart",municipality:"Hardenberg",
-      friendly_name:"Dedemsvaart forecast",source:"DWD ICON-D2-RUC",
+    const attrs={device_class:"irradiance",location:"Example Town",municipality:"Example Region",
+      friendly_name:"Example town forecast",source:"DWD ICON-D2-RUC",
       issued_at:new Date(start).toISOString(),available_at:new Date(start+60000).toISOString(),
       forecast:Array.from({length:96},(_,i)=>({start:new Date(start+i*900000).toISOString(),
         end:new Date(start+(i+1)*900000).toISOString(),

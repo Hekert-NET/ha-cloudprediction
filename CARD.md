@@ -12,11 +12,11 @@ The card is shipped with Solar Irradiance Forecast and reads the existing sensor
 
    ```yaml
    type: custom:solar-irradiance-forecast-card
-   entity: sensor.cloudprediction_dedemsvaart_hardenberg_zonnestraling_voorspelling
-   title: Zonnestraling
+   entity: sensor.my_solar_irradiance_forecast
+   title: Solar irradiance
    ```
 
-Change the entity ID to your own sensor (the entity picker lists available irradiance forecast sensors). For YAML-managed resources use:
+Replace the example entity ID with your actual installed forecast sensor ID (the entity picker lists available irradiance forecast sensors). For YAML-managed resources use:
 
 ```yaml
 lovelace:
