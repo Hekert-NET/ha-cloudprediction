@@ -41,3 +41,16 @@ async def test_pair_request_creates_opaque_code_and_polls_without_query():
     assert session.get.call_args.kwargs["headers"]=={"Authorization":"Bearer "+code}
     assert session.get.call_args.kwargs["allow_redirects"] is False
     assert code not in session.get.call_args.args[0]
+
+async def test_roof_option_only_after_netherlands_is_selected(hass, monkeypatch):
+    from custom_components.cloudprediction import config_flow
+    from custom_components.cloudprediction.api import Country
+    monkeypatch.setattr(config_flow, "async_get_clientsession", lambda hass: None)
+    for code, expected in (("NL", True), ("DE", False)):
+        flow = config_flow.CloudPredictionConfigFlow()
+        flow.hass = hass
+        flow._countries = (Country("NL", "Netherlands", 2503), Country("DE", "Germany", 12056))
+        result = await flow.async_step_user({"country": code})
+        assert result["step_id"] == "search"
+        fields = {str(key) for key in result["data_schema"].schema}
+        assert ("roof_beta" in fields) is expected

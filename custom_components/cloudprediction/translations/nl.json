@@ -2,12 +2,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "Zoek je woonplaats",
-        "description": "Zoek een plaats in een beschikbaar land. Alleen de gekozen landcode en de ingevoerde plaatsnaam worden naar de dienst verstuurd; niet je adres of thuisco\u00f6rdinaten.",
+        "title": "Kies een land",
+        "description": "Kies een land uit de beschikbare DWD-dekking.",
         "data": {
-          "query": "Woonplaats",
-          "country": "Land",
-          "roof_beta": "Dakb\u00e8ta (individueel dak)"
+          "country": "Land"
         }
       },
       "location": {
@@ -20,6 +18,14 @@
       "roof_beta": {
         "title": "Dakb\u00e8ta",
         "description": "Open de [kaarteditor]({roof_editor}), teken \u00e9\u00e9n dakvlak, vul de paneelgegevens in en keer terug. Klik daarna op Volgende. De eerste verwerking kan langer duren."
+      },
+      "search": {
+        "title": "Kies een voorspelling",
+        "description": "Zoek een plaats of, indien beschikbaar, teken een eigen dakvlak.",
+        "data": {
+          "query": "Plaatsnaam",
+          "roof_beta": "Dakb\u00e8ta (individueel dak)"
+        }
       }
     },
     "error": {

@@ -2,12 +2,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "Find your town",
-        "description": "Find a town in an available country. Only the chosen country code and entered town name are sent to the service, not your address or home coordinates.",
+        "title": "Select a country",
+        "description": "Choose a country from the available DWD coverage.",
         "data": {
-          "query": "Town name",
-          "country": "Country",
-          "roof_beta": "Roof beta (individual roof)"
+          "country": "Country"
         }
       },
       "location": {
@@ -20,6 +18,14 @@
       "roof_beta": {
         "title": "Roof beta",
         "description": "Open the [map editor]({roof_editor}), draw one roof and enter its panel configuration, then return and select Next. Initial processing may take longer."
+      },
+      "search": {
+        "title": "Choose a forecast",
+        "description": "Search for a town or, when available, draw an individual roof.",
+        "data": {
+          "query": "Town name",
+          "roof_beta": "Roof beta (individual roof)"
+        }
       }
     },
     "error": {
