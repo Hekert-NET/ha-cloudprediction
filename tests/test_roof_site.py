@@ -62,3 +62,37 @@ async def test_import_existing_roofs_into_one_site(hass):
         assert len([s for s in sensors if s.attributes.get("roof_id") in (1,2)]) == 2
         await hass.config_entries.async_unload(result["result"].entry_id)
         await hass.async_block_till_done()
+
+
+async def test_add_roof_subentry_and_reload(hass):
+    now=datetime.now(UTC)
+    async def fetch(session, roof_id, token):
+        assert token == (CODE1 if roof_id == 1 else CODE2)
+        return issue(roof_id, 100*roof_id, now)
+    with (
+        patch("custom_components.cloudprediction.config_flow.CloudPredictionClient.countries",
+              new=AsyncMock(return_value=(Country("NL","Netherlands",2503),))),
+        patch("custom_components.cloudprediction.config_flow.pair_request",
+              new=AsyncMock(side_effect=[{"pair_code":CODE1},{"status":"registered","roof_id":1},
+                                        {"pair_code":CODE2},{"status":"registered","roof_id":2}])),
+        patch("custom_components.cloudprediction.config_flow.fetch_roof",new=fetch),
+        patch("custom_components.cloudprediction.roof_site.fetch_roof",new=fetch),
+    ):
+        result=await hass.config_entries.flow.async_init(DOMAIN,context={"source":config_entries.SOURCE_USER})
+        result=await hass.config_entries.flow.async_configure(result["flow_id"],{"country":"NL"})
+        result=await hass.config_entries.flow.async_configure(result["flow_id"],{"roof_beta":True})
+        result=await hass.config_entries.flow.async_configure(result["flow_id"],{"site_name":"Test house"})
+        result=await hass.config_entries.flow.async_configure(result["flow_id"],{})
+        entry=result["result"]
+        await hass.async_block_till_done()
+        assert len(entry.subentries)==1
+        result=await hass.config_entries.subentries.async_init((entry.entry_id,"roof"),context={"source":"user"})
+        assert result["description_placeholders"]["roof_editor"].endswith("#pair="+CODE2)
+        result=await hass.config_entries.subentries.async_configure(result["flow_id"],{})
+        assert result["type"] is FlowResultType.CREATE_ENTRY
+        await hass.async_block_till_done()
+        assert len(entry.subentries)==2
+        total=next(s for s in hass.states.async_all("sensor") if s.attributes.get("roof_count")==2 and s.attributes.get("forecast"))
+        assert float(total.state)==300
+        await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
