@@ -17,3 +17,27 @@ def test_full_forecast_and_invalid_quarter():
     rows[0]['power_w']=-1
     with pytest.raises(ValueError):
         parse_roof(raw,20)
+
+async def test_pair_request_creates_opaque_code_and_polls_without_query():
+    import json
+    from unittest.mock import AsyncMock, MagicMock
+    from custom_components.cloudprediction.roof_beta import pair_request
+    code="01234567-89ab-cdef-0123-456789abcdef"
+    def context(data):
+        response=MagicMock()
+        response.status=200
+        async def chunks(size):
+            yield json.dumps(data).encode()
+        response.content.iter_chunked=chunks
+        ctxt=MagicMock()
+        ctxt.__aenter__=AsyncMock(return_value=response)
+        ctxt.__aexit__=AsyncMock(return_value=False)
+        return ctxt
+    session=MagicMock()
+    session.post.return_value=context({"pair_code":code})
+    session.get.return_value=context({"roof_id":20,"name":"Roof","status":"registered"})
+    assert (await pair_request(session))["pair_code"]==code
+    assert (await pair_request(session,code))["roof_id"]==20
+    assert session.get.call_args.kwargs["headers"]=={"Authorization":"Bearer "+code}
+    assert session.get.call_args.kwargs["allow_redirects"] is False
+    assert code not in session.get.call_args.args[0]

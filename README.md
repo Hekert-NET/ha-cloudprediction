@@ -17,7 +17,7 @@ It is a radiation forecast, not an estimate of your solar installation's product
 | Forecast window | 24 hours (96 quarters per issue) |
 | Refresh | Every 15 minutes; the underlying DWD model typically runs hourly |
 | Weather model | Deutscher Wetterdienst (DWD), ICON-D2-RUC, approximately 2 km grid |
-| Coverage | Netherlands: 2,503 official BAG towns |
+| Coverage | 22 countries: 53,533 validated locations at the 29 December 2026 16:00 UTC DWD model |
 | Installation | HACS / Marketplace, configuration through the UI |
 | Authentication | No user API key or account required |
 
@@ -58,7 +58,7 @@ Download the desired [release](https://github.com/Hekert-NET/ha-cloudprediction/
 
 When adding the integration:
 
-1. Enter at least two characters of the town name.
+1. Select the country from the live catalogue, then enter at least two characters of the town name.
 2. Select the correct result. Towns with identical names are distinguished by municipality and stable location ID.
 3. Repeat **Add integration** to monitor another town. Each location has its own sensor and can be added once.
 
@@ -66,14 +66,40 @@ No YAML, GPS coordinates, street address or API key is needed.
 
 ### Supported countries and places
 
-| Country | Availability | Location catalogue |
-| --- | --- | --- |
-| 🇳🇱 Netherlands | Supported | 2,503 official BAG woonplaatsen |
-| Other countries | Not yet supported | Only locations in the service's validated catalogue can be selected |
+The first live international catalogue (DWD model 29 December 2026 16:00 UTC) contains **53,533 locations in 22 countries**. Actual coverage can change as a fresh model is published; use the [live country catalogue](https://solar-irradiance.hekert.net/api/v1/countries) as the authoritative source. Coverage is geographically partial in some countries, not a promise of national coverage.
 
-The Dutch catalogue contains both cities and smaller towns and villages, for example Amsterdam, Rotterdam, Utrecht, Groningen, Zwolle, Hardenberg and Dedemsvaart. It uses public BAG/PDOK town identifiers and centroids, not postal codes or individual properties. [Search the live location catalogue](https://solar-irradiance.hekert.net/api/v1/locations?q=Amsterdam) to check a place. Replace the search term in the URL or use the integration's search form.
+| Country | Locations at validation |
+| --- | ---: |
+| Austria (AT) | 3,073 |
+| Belgium (BE) | 2,256 |
+| Bosnia and Herzegovina (BA) | 111 |
+| Croatia (HR) | 956 |
+| Czechia (CZ) | 2,775 |
+| Denmark (DK) | 522 |
+| France (FR) | 12,810 |
+| Germany (DE) | 12,056 |
+| Hungary (HU) | 194 |
+| Italy (IT) | 7,009 |
+| Liechtenstein (LI) | 14 |
+| Luxembourg (LU) | 235 |
+| Monaco (MC) | 12 |
+| Netherlands (NL) | 2,503 |
+| Norway (NO) | 1 |
+| Poland (PL) | 1,517 |
+| San Marino (SM) | 15 |
+| Slovakia (SK) | 424 |
+| Slovenia (SI) | 602 |
+| Sweden (SE) | 526 |
+| Switzerland (CH) | 1,900 |
+| United Kingdom (GB) | 4,022 |
 
-The DWD weather model covers a wider part of Europe than the current location catalogue. Model coverage alone does not mean a country or town is available through this integration. International availability requires validated location mapping as well as an available forecast.
+Dutch IDs stay the same official BAG/PDOK towns and centroids (not individual addresses). International populated places use GeoNames cities500 (population over 500 or administrative seats through PPLA4), with stable namespaced GeoNames IDs and validated native DWD grid mapping. [Search Berlin](https://solar-irradiance.hekert.net/api/v1/locations?q=Berlin&country=DE) or [Amsterdam](https://solar-irradiance.hekert.net/api/v1/locations?q=Amsterdam&country=NL). GeoNames data is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see [GeoNames downloads](https://www.geonames.org/export/).
+
+## Roof beta (pre-release, Netherlands only)
+
+Install the `v0.6.0-beta.1` pre-release only if you want to test individual roof forecasts. Existing town entries stay the same. In Add integration, select **Roof beta**. Open the map editor link displayed by Home Assistant, search your address, draw one polygon around the panels, and enter kWp, tilt and azimuth. Return to Home Assistant and select Next. It pairs the roof automatically. Repeat for a second roof or canopy. No separate account, addon, shared token or manual roof code is needed.
+
+The server retrieves a small 0.5 m AHN DSM window around the roof (250 m margin), samples horizon angles and discards the raw file. The editor sends the roof polygon and configuration to the service; it stores the compact profile and coordinates, but not the entered street address. An automatically generated per-roof access capability prevents other clients from reading the roof. Roof forecasts use a nearest-town DWD weather grid, separate direct/diffuse components where available, solar position, horizon and panel settings. Until the first new DWD component run the diffuse split is explicitly estimated. Output remains an estimate, not actual PV production. No appliances are controlled. Processing status is visible before a forecast is available; allow up to an hour. The roof beta is experimental and may have queue/coverage limitations.
 
 ## How the forecast is produced
 
@@ -130,7 +156,7 @@ Each `forecast` entry contains three fields:
 
 This is an illustrative row, not a live prediction. Times are UTC; the start is inclusive and the end exclusive. The full window begins at `issued_at`, so some earliest rows may already have elapsed when Home Assistant receives it. Only use intervals overlapping the current time or the intended future period. Convert to local time when displaying or scheduling.
 
-Explore the [live 24-hour API response](https://solar-irradiance.hekert.net/api/v1/solar/forecast?location_id=1546) (Dedemsvaart, public BAG location ID 1546). The legacy [four-hour KNMI response](https://cloudprediction.hekert.net/api/v1/solar/forecast?location_id=1546) remains available separately with the same JSON structure.
+Explore the [live 24-hour API response](https://solar-irradiance.hekert.net/api/v1/solar/forecast?location_id=1546) (Dedemsvaart, public BAG location ID 1546). The separate [four-hour KNMI comparison response](https://cloudprediction.hekert.net/api/v1/solar/forecast-knmi?location_id=1546) remains available separately with the same JSON structure.
 
 ## Optional forecast card
 
