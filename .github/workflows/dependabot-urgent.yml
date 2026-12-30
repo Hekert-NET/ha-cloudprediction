@@ -4,7 +4,7 @@ name: Dependabot urgent
 # Nooit naar productie.
 on:
   workflow_run:
-    workflows: ["Validate integration"]
+    workflows: [Controleren]
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -38,7 +38,7 @@ jobs:
           PR: ${{ inputs.pr }}
           PROEF: ${{ inputs.proef }}
           ONTWIKKEL: develop
-          CONTROLE: validate.yml
+          CONTROLE: controleren.yml
           NA_TEST: ""
           PROMOVEREN: ""
         shell: python3 -I {0}
