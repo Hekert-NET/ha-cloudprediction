@@ -21,7 +21,7 @@ jobs:
         run: node --test tests/card.test.mjs
       - name: Browser smoke tests for desktop/mobile card
         run: |
-          npm install --no-save --no-package-lock playwright@1.51.1
+          npm install --no-save --no-package-lock playwright@1.66.1
           npx playwright install --with-deps chromium
           node tests/card.browser.mjs
       - name: Upload card smoke test screenshots
