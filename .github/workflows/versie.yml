@@ -1,0 +1,34 @@
+name: Versie maken
+
+# Een pull request van test naar main wordt de versie uit manifest.json (v1.2.3); Home Assistant haalt die op via HACS.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: versie
+
+jobs:
+  versie:
+    runs-on: ubuntu-24.04 # openbare repo: nooit op eigen runners
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {fetch-depth: 0}
+      - name: Versie uit het manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          v=v$(python3 -c 'import json; print(json.load(open("custom_components/cloudprediction/manifest.json"))["version"])')
+          [[ "$v" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::$v is geen gewone versie (v1.2.3)."; exit 1; }
+          if git rev-parse -q --verify "refs/tags/$v" >/dev/null; then
+            git diff --quiet "$v" HEAD -- custom_components hacs.json || { echo "::error::De integratie is gewijzigd, maar $v bestaat al. Verhoog version in manifest.json."; exit 1; }
+            echo "$v bestaat al en de integratie is niet gewijzigd."; exit 0
+          fi
+          gh release create "$v" --target "$GITHUB_SHA" --title "$v" --generate-notes
+          echo "$v" | tee -a "$GITHUB_STEP_SUMMARY"
